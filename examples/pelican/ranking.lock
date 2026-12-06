@@ -5,17 +5,27 @@
     "importer-folder": {
       "version": "0.1.0",
       "type": "importer",
-      "sha256": "9657584c45572b210a39858e5882bb83c89916a30df9624a7f90d2f8da648bdd"
+      "sha256": "cebefacddf3fabcbce8ef5df717250a783ca545bfcbed3036d1ed824012835ed"
     },
     "validator-svg": {
       "version": "0.1.0",
       "type": "validator",
       "sha256": "d6d99e0094314955bfad769f040d225cb933d182eb815a463e146f7c1e0cedbb"
     },
+    "validator-media": {
+      "version": "0.1.0",
+      "type": "validator",
+      "sha256": "0a937aee3891f5d6dae3c64e8e33a19fb98b8741f27ea6b4ea5d4e7fc1abc9df"
+    },
     "renderer-svg": {
       "version": "0.1.0",
       "type": "renderer",
       "sha256": "0737fdf90de1cf9fc20b39a37bbe75fb404a4d2597b6bb0f9cfdcc7567ccf779"
+    },
+    "renderer-media": {
+      "version": "0.1.0",
+      "type": "renderer",
+      "sha256": "8532400f0ecac1426b963a7a3bdc2caba785665bc407184fd0ddd3a53ba84fb7"
     },
     "judge-blind": {
       "version": "0.1.0",

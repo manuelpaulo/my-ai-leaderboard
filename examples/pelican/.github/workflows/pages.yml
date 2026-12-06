@@ -26,8 +26,11 @@ jobs:
           node-version: 22
       - run: npm install --no-audit --no-fund
       - run: npx my-ai-leaderboard validate
-      - run: npx my-ai-leaderboard build --out dist
-      - uses: actions/configure-pages@v5
+      - id: pages
+        uses: actions/configure-pages@v5
+      # The site URL gives shared links a preview picture (og.png, drawn by
+      # the Chrome that GitHub's Ubuntu runners already have).
+      - run: npx my-ai-leaderboard build --out dist --site-url "${{ steps.pages.outputs.base_url }}"
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist

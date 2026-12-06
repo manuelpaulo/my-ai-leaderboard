@@ -1,0 +1,22 @@
+{
+  "$schema": "https://raw.githubusercontent.com/manuelpaulo/my-ai-leaderboard/main/packages/spec/schemas/run.schema.json",
+  "test": "fox-skateboard",
+  "contender": "old",
+  "attempt": 1,
+  "status": "ok",
+  "started_at": "2026-12-05T18:00:00Z",
+  "prompt_sha256": "e2aad882b4b8b5390d40a1169624764a35443896bc8fe31b5c27fdb6e805d23b",
+  "artifacts": [
+    {
+      "type": "svg",
+      "path": "fox.svg",
+      "sha256": "b8d662825f0689ef85638a935d705c5c4f65fa77af1ddc4d792829b84069ff75",
+      "alt": "An orange oval fox floats above a brown board with two wheels."
+    }
+  ],
+  "latency_s": 15,
+  "evidence": {
+    "level": "N0"
+  },
+  "recorded_by": "template:battle"
+}

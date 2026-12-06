@@ -1,0 +1,9 @@
+{"type":"pair","test":"pelican-bicycle","criterion":"preference","judge":"sample:template","a":"new#1","b":"old#1","winner":"a","blind":true,"left":"b","session":"example-1","at":"2026-12-05T19:00:12Z"}
+{"type":"pair","test":"pelican-bicycle","criterion":"preference","judge":"sample:template","a":"new#1","b":"old#1","winner":"a","blind":true,"left":"a","session":"example-1","at":"2026-12-05T19:00:24Z"}
+{"type":"pair","test":"pelican-bicycle","criterion":"preference","judge":"sample:template","a":"new#1","b":"old#1","winner":"a","blind":true,"left":"b","session":"example-1","at":"2026-12-05T19:00:36Z"}
+{"type":"pair","test":"fox-skateboard","criterion":"preference","judge":"sample:template","a":"new#1","b":"old#1","winner":"a","blind":true,"left":"a","session":"example-1","at":"2026-12-05T19:00:48Z"}
+{"type":"pair","test":"fox-skateboard","criterion":"preference","judge":"sample:template","a":"new#1","b":"old#1","winner":"b","blind":true,"left":"b","session":"example-1","at":"2026-12-05T19:01:00Z"}
+{"type":"pair","test":"fox-skateboard","criterion":"preference","judge":"sample:template","a":"new#1","b":"old#1","winner":"a","blind":true,"left":"a","session":"example-1","at":"2026-12-05T19:01:12Z"}
+{"type":"pair","test":"bouncing-ball","criterion":"preference","judge":"sample:template","a":"new#1","b":"old#1","winner":"a","blind":true,"left":"b","session":"example-1","at":"2026-12-05T19:01:24Z"}
+{"type":"pair","test":"bouncing-ball","criterion":"preference","judge":"sample:template","a":"new#1","b":"old#1","winner":"tie","blind":true,"left":"a","session":"example-1","at":"2026-12-05T19:01:36Z"}
+{"type":"pair","test":"bouncing-ball","criterion":"preference","judge":"sample:template","a":"new#1","b":"old#1","winner":"a","blind":true,"left":"b","session":"example-1","at":"2026-12-05T19:01:48Z"}

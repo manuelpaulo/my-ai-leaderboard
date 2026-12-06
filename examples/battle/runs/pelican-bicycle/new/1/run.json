@@ -1,0 +1,22 @@
+{
+  "$schema": "https://raw.githubusercontent.com/manuelpaulo/my-ai-leaderboard/main/packages/spec/schemas/run.schema.json",
+  "test": "pelican-bicycle",
+  "contender": "new",
+  "attempt": 1,
+  "status": "ok",
+  "started_at": "2026-12-05T18:00:00Z",
+  "prompt_sha256": "b60df10b578f3008ff256ad7120b43e295aa9f43ca3daa9031aacd8aa706db6d",
+  "artifacts": [
+    {
+      "type": "svg",
+      "path": "pelican.svg",
+      "sha256": "a3c81f1f6e3400bbde4e46813ae76014e05c46fba17bd389a2be64a69f2ddccc",
+      "alt": "A white pelican with a big orange beak and pouch pedals a red bicycle, feet on the pedals."
+    }
+  ],
+  "latency_s": 38,
+  "evidence": {
+    "level": "N0"
+  },
+  "recorded_by": "template:battle"
+}

@@ -66,7 +66,7 @@ cpSync(join(fonts, 'space-grotesk/LICENSE'), join(dist, 'site/fonts/LICENSE-Spac
 
 cpSync(join(root, 'packages/spec/schemas'), join(dist, 'schemas'), { recursive: true });
 
-for (const name of ['pelican']) {
+for (const name of ['pelican', 'battle']) {
   const dst = join(dist, 'templates', name);
   cpSync(join(root, 'examples', name), dst, { recursive: true, filter: (s) => !/[\\/](node_modules|dist)$/.test(s) });
   if (existsSync(join(dst, '.gitignore'))) renameSync(join(dst, '.gitignore'), join(dst, 'gitignore'));

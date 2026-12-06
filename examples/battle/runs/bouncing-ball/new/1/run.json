@@ -1,0 +1,23 @@
+{
+  "$schema": "https://raw.githubusercontent.com/manuelpaulo/my-ai-leaderboard/main/packages/spec/schemas/run.schema.json",
+  "test": "bouncing-ball",
+  "contender": "new",
+  "attempt": 1,
+  "status": "ok",
+  "started_at": "2026-12-05T18:00:00Z",
+  "prompt_sha256": "ff9bd8a4d20e0cbf9405cd81459b6a76281ed0450fe404730801cc36a46716d8",
+  "artifacts": [
+    {
+      "type": "video",
+      "path": "ball.mp4",
+      "sha256": "9f6541080b940629d778442038332ce25e1bc7015e9490b8f1212a2b5604016a",
+      "alt": "An orange ball bounces across the floor, each bounce lower than the last.",
+      "poster": "poster.jpg"
+    }
+  ],
+  "latency_s": 92,
+  "evidence": {
+    "level": "N0"
+  },
+  "recorded_by": "template:battle"
+}

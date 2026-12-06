@@ -1,0 +1,22 @@
+{
+  "$schema": "https://raw.githubusercontent.com/manuelpaulo/my-ai-leaderboard/main/packages/spec/schemas/run.schema.json",
+  "test": "lighthouse",
+  "contender": "old",
+  "attempt": 1,
+  "status": "ok",
+  "started_at": "2026-12-05T18:00:00Z",
+  "prompt_sha256": "bb657d07cc698660e05f01c4c34ed0d62fbb168047f480f9763c6c0580594eab",
+  "artifacts": [
+    {
+      "type": "svg",
+      "path": "lighthouse.svg",
+      "sha256": "c4c76d9cb1d77b82e73c006e9ea0e43007e462ac3dc062fa47040914732867d1",
+      "alt": "A red and white lighthouse under a moon and stars, its yellow beam crossing the night sky over the sea."
+    }
+  ],
+  "latency_s": 19,
+  "evidence": {
+    "level": "N0"
+  },
+  "recorded_by": "template:battle"
+}

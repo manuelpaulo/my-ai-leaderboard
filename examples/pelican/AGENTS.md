@@ -20,13 +20,16 @@ Always pass `--json` and `--yes` (or `--no-input`): no command will prompt you t
 # 1. Remove the template's example data (Model A–F are made up)
 npx my-ai-leaderboard remove-examples --yes --json
 
-# 2. Import one file per contender: model-a.svg, model-b.svg …
+# 2. Import one result per contender: model-a.svg, model-b.png, model-c.mp4 (+ model-c.jpg as poster) …
 #    Optional sidecar model-a.json: {"latency_s": 41, "usage": {"cost_usd": 0.21}, "transcript_url": "https://…", "alt": "…"}
-#    A sidecar without an SVG records a failure: {"status": "timeout", "note": "no answer after 10 min"}
+#    A post instead of a file: model-d.json {"url": "https://x.com/…/status/…"} (+ model-d.png as preview)
+#    A sidecar without a file or url records a failure: {"status": "timeout", "note": "no answer after 10 min"}
 npx my-ai-leaderboard import ./pelicans --add-contenders --interface <api|chat-app|agent:name@version> --recorded-by agent:<you>@<version> --json
 
 # Or record one attempt
 npx my-ai-leaderboard record --test pelican-bicycle --contender model-a --file model-a.svg --latency-s 41 --json
+npx my-ai-leaderboard record --test pelican-bicycle --contender model-b --url https://youtu.be/<id> --json   # X, YouTube, Reddit
+npx my-ai-leaderboard record --test pelican-bicycle --contender model-c --url https://www.linkedin.com/posts/… --image result.png --json
 npx my-ai-leaderboard record --test pelican-bicycle --contender model-f --status failed --note "ran out of tokens" --json
 
 # 3. Check, fix what it reports, build
@@ -42,6 +45,8 @@ npx my-ai-leaderboard models search "fable 5.2" --json
 ```
 
 Model ids are the maker's models.dev id (`anthropic/claude-fable-5-2`), never a reseller's listing (`azure/claude-fable-5-2`: put `azure` in `provider`). Effort goes in `settings.effort`, a date in `snapshot`. `latest`, `auto` and routers are rejected. With the list cached, `validate` fails on unknown ids and suggests the closest ones.
+
+Results: SVG, PNG, JPEG, WebP, GIF, MP4, WebM (under 100 MB each), or links to public posts. Links to LinkedIn, GitHub and shared chats need `--image`; links are never in the blind comparator, so keep the original file when you have it. With exactly two contenders the page becomes a battle (`page.layout` in `ranking.yaml`).
 
 `validate --json` returns `{ ok, issues: [{ severity, file, path, rule, message, suggestion }] }`. Fix every `error`; `warning`s are allowed.
 

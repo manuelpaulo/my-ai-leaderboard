@@ -1,0 +1,68 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/manuelpaulo/my-ai-leaderboard/main/packages/spec/schemas/ranking.schema.json
+#
+# EXAMPLE DATA. "Model 1" and "Model 2", their results and the votes are made
+# up by the template. With exactly two contenders the page is a battle: one
+# row per test, side by side, and the score in tests won.
+#   npx my-ai-leaderboard remove-examples --yes
+# then record your own results (see README.md or AGENTS.md).
+spec: ranking/0.1
+title: Old vs new
+description: "Example battle: the previous version of a model against the new one, test by test."
+author:
+  x: "@example"
+license:
+  data: CC-BY-4.0
+  artifacts: CC-BY-4.0
+disclosures:
+  early_access: []
+  sponsored: false
+  affiliation: null
+
+contenders:
+  - id: old
+    name: Model 1
+    model: example/model-1
+    interface: chat-app
+  - id: new
+    name: Model 2
+    model: example/model-2
+    interface: chat-app
+
+tests:
+  - use: canon/svg/pelican-bicycle@1   # "Generate an SVG of a pelican riding a bicycle" (Simon Willison)
+    attempts: 1
+    selection: first
+  - id: fox-skateboard
+    title: Fox on a skateboard
+    prompt: prompts/fox-skateboard.md
+    category: svg
+    attempts: 1
+    selection: first
+  - id: bouncing-ball
+    title: Bouncing ball video
+    prompt: prompts/bouncing-ball.md
+    category: video
+    attempts: 1
+    selection: first
+  - id: lighthouse
+    title: Lighthouse at night
+    prompt: prompts/lighthouse.md
+    category: svg
+    attempts: 1
+    selection: first
+
+criteria:
+  - id: preference
+    maps_to: canon/overall.preference
+
+judging:
+  mode: blind-pairwise
+  repeat_pairs: 0.1
+  pairs_per_session: 30
+
+page:
+  layout: auto                         # auto: battle with two contenders
+
+theme:
+  preset: gallery
+  accent: "#2F6FEB"

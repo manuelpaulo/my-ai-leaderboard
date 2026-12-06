@@ -1,0 +1,22 @@
+{
+  "$schema": "https://raw.githubusercontent.com/manuelpaulo/my-ai-leaderboard/main/packages/spec/schemas/run.schema.json",
+  "test": "fox-skateboard",
+  "contender": "new",
+  "attempt": 1,
+  "status": "ok",
+  "started_at": "2026-12-05T18:00:00Z",
+  "prompt_sha256": "e2aad882b4b8b5390d40a1169624764a35443896bc8fe31b5c27fdb6e805d23b",
+  "artifacts": [
+    {
+      "type": "svg",
+      "path": "fox.svg",
+      "sha256": "01146bb6317a036fcc896cedb2ef0609e1e7b270939186b78f399ad9e899c584",
+      "alt": "An orange fox with a white belly and bushy tail stands on a blue skateboard, paws on the deck."
+    }
+  ],
+  "latency_s": 31,
+  "evidence": {
+    "level": "N0"
+  },
+  "recorded_by": "template:battle"
+}

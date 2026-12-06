@@ -1,0 +1,22 @@
+{
+  "$schema": "https://raw.githubusercontent.com/manuelpaulo/my-ai-leaderboard/main/packages/spec/schemas/run.schema.json",
+  "test": "pelican-bicycle",
+  "contender": "old",
+  "attempt": 1,
+  "status": "ok",
+  "started_at": "2026-12-05T18:00:00Z",
+  "prompt_sha256": "b60df10b578f3008ff256ad7120b43e295aa9f43ca3daa9031aacd8aa706db6d",
+  "artifacts": [
+    {
+      "type": "svg",
+      "path": "pelican.svg",
+      "sha256": "e6ea27d463a5018a849d5d5498d4d563c960527aab3eddf18083ac3f3a5ef00b",
+      "alt": "A beige pelican on a tilted green bicycle with a smaller back wheel."
+    }
+  ],
+  "latency_s": 22,
+  "evidence": {
+    "level": "N0"
+  },
+  "recorded_by": "template:battle"
+}

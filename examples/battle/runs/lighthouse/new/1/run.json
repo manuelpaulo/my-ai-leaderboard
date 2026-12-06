@@ -1,0 +1,16 @@
+{
+  "$schema": "https://raw.githubusercontent.com/manuelpaulo/my-ai-leaderboard/main/packages/spec/schemas/run.schema.json",
+  "test": "lighthouse",
+  "contender": "new",
+  "attempt": 1,
+  "status": "timeout",
+  "started_at": "2026-12-05T18:00:00Z",
+  "prompt_sha256": "bb657d07cc698660e05f01c4c34ed0d62fbb168047f480f9763c6c0580594eab",
+  "artifacts": [],
+  "latency_s": 600,
+  "note": "no answer after 10 minutes",
+  "evidence": {
+    "level": "N0"
+  },
+  "recorded_by": "template:battle"
+}
