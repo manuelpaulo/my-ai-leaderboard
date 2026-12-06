@@ -11,7 +11,9 @@
   "dependencies": {
     "@my-ai-leaderboard/spec": "workspace:*",
     "@my-ai-leaderboard/renderer-svg": "workspace:*",
-    "@my-ai-leaderboard/judge-blind": "workspace:*"
+    "@my-ai-leaderboard/judge-blind": "workspace:*",
+    "@my-ai-leaderboard/validator-media": "workspace:*",
+    "@my-ai-leaderboard/renderer-media": "workspace:*"
   },
   "devDependencies": {
     "@fontsource/inter": "^5.3.1",
