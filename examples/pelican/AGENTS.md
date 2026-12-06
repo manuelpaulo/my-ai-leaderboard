@@ -34,7 +34,14 @@ npx my-ai-leaderboard validate --json
 npx my-ai-leaderboard build --json
 ```
 
-Then set each new contender's real `model` id in `ranking.yaml` (models.dev ids such as `anthropic/claude-fable-5-2`; `import` writes `unknown/<id>` as a placeholder) and its `name`.
+Then set each new contender's real `model` id and `name` in `ranking.yaml`. `import` writes `unknown/<id>` as a placeholder. Find the id with:
+
+```sh
+npx my-ai-leaderboard models update            # once: caches the models.dev list (needs the network)
+npx my-ai-leaderboard models search "fable 5.2" --json
+```
+
+Model ids are the maker's models.dev id (`anthropic/claude-fable-5-2`), never a reseller's listing (`azure/claude-fable-5-2`: put `azure` in `provider`). Effort goes in `settings.effort`, a date in `snapshot`. `latest`, `auto` and routers are rejected. With the list cached, `validate` fails on unknown ids and suggests the closest ones.
 
 `validate --json` returns `{ ok, issues: [{ severity, file, path, rule, message, suggestion }] }`. Fix every `error`; `warning`s are allowed.
 

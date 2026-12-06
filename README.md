@@ -71,6 +71,7 @@ Every command works without prompts: `--yes` / `--no-input`, `--json` output, `-
 | `remove-examples --yes` | Drop the template's example data |
 | `lock` | Pin plugin versions in `ranking.lock` |
 | `schema ranking\|run\|judgment` | Print a JSON Schema |
+| `models update` / `models search <text>` | Cache the models.dev list; find a model id |
 
 Exit codes: `0` ok · `1` invalid ranking data · `2` usage error · `3` file/environment error · `4` refused.
 
@@ -89,7 +90,7 @@ my-ranking/
 └── judgments.jsonl     one blind vote per line
 ```
 
-A contender is a model id ([models.dev](https://github.com/anomalyco/models.dev)) + snapshot + interface (`api`, `chat-app`, `agent:<name>@<version>`) + provider + settings. Effort belongs in `settings`, never in the model id, and `validate` rejects pointers such as `latest`, `auto` or routers, since you can't tell which model answered.
+A contender is a model id ([models.dev](https://github.com/anomalyco/models.dev)) + snapshot + interface (`api`, `chat-app`, `agent:<name>@<version>`) + provider + settings. The model id is the maker's own id from models.dev (its `canonical_model_id`), never a reseller's listing: `anthropic/claude-fable-5-2` with `provider: azure`, not `azure/claude-fable-5-2`. Effort belongs in `settings`, a date in `snapshot`. `validate` rejects pointers such as `latest`, `auto` or routers, since you can't tell which model answered. After `models update` it also rejects unknown ids and suggests the closest ones ("did you mean"). Redirects live in [`packages/spec/registry/aliases.json`](packages/spec/registry/aliases.json); they are reversible and never rewrite your data.
 
 ## Repository
 
