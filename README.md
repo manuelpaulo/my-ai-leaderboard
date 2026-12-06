@@ -48,7 +48,7 @@ Links are never in the blind comparator (a post shows who made it). Keep the ori
 
 ### Battles: old vs new
 
-Many tests compare just two models, often a new version against the previous one. With exactly two contenders the page becomes a **battle**: the score in tests won, each test side by side with its winner, an interval for the share of tests won and a warning when the lead could be chance. Start from `npx create-my-ai-leaderboard my-battle --template battle`. Votes can be blind (`judge`) or, when you already know which is which, with names visible (`judge --open`, saved as not blind and labelled on the page).
+Many tests compare just two models, often a new version against the previous one. With exactly two contenders the page becomes a **battle**: the score in tests won, each test side by side with its winner, an interval for the share of tests won and a warning when the lead could be chance. Start from `npx create-my-ai-leaderboard my-battle --template battle`. `social` makes a picture per test and, when both results are videos, an MP4 with the two side by side, ready to post. Votes can be blind (`judge`) or, when you already know which is which, with names visible (`judge --open`, saved as not blind and labelled on the page).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/compare-dark.png">
@@ -83,6 +83,7 @@ Every command works without prompts: `--yes` / `--no-input`, `--json` output, `-
 | `judge [--judge human:x/@you] [--test …] [--open]` | Local comparator, blind by default (people only) |
 | `validate [dir] [--json]` | Check everything |
 | `build [dir] [--out dist] [--site-url …] [--no-og]` | Static site + `ranking.json` + `og.png` (needs Chrome/Chromium; set `CHROME_PATH`) |
+| `social [--test …] [--no-video]` | PNG cards and side-by-side MP4s to post, in `social/` (Chrome; ffmpeg for videos) |
 | `remove-examples --yes` | Drop the template's example data |
 | `lock` | Pin plugin versions in `ranking.lock` |
 | `schema ranking\|run\|judgment` | Print a JSON Schema |
