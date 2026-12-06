@@ -107,7 +107,8 @@ Depois o dono experimenta uma vez, antes de o repositório passar a público.
   - Repositório: github.com/manuelpaulo/my-ai-leaderboard, **privado** até o dono decidir.
   - Commits pequenos, por pacote. Cada mensagem acaba com `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
   - Nunca `git add .`: adiciona ficheiros pelo nome.
-  - **Nunca faças push sem o dono pedir.** Ainda não há credenciais para o GitHub nesta máquina. Quando for preciso, propõe uma deploy key só para este repositório, com a chave em `/home/coder/.config/my-ai-leaderboard/`, permissões 600, nunca mostrada.
+  - **Nunca faças push sem o dono pedir.** Acesso ao GitHub já existe: o utilizador `coder` tem a chave SSH `~/.ssh/github` (conta manuelpaulo), ligada a `github.com` em `~/.ssh/config`. O remote `origin` = `git@github.com:manuelpaulo/my-ai-leaderboard.git` (privado) já está configurado. Testar com `ssh -T git@github.com` (responde "Hi manuelpaulo!") e `git ls-remote origin`. Nunca mostrar, copiar nem alterar a chave. Não há `gh` CLI; operações da API do GitHub (criar PR, mudar visibilidade, Pages) pede ao dono que as faça no site.
+  - Atenção: a chave dá acesso a **todos** os repositórios da conta, incluindo o do scor.es. Só faças push para `origin` deste repositório.
 - **Segredos:** nunca mostres chaves nem passwords. O dono não deve colar chaves no chat.
 - **Custos:** nenhuma chamada a modelos de IA pagos (por exemplo para gerar pelicanos reais ou para um juiz LLM) sem dizer o modelo e o custo e ter o OK do dono.
 - **Dados:** os dados de exemplo ficam sempre marcados como exemplo. Nunca apresentes resultados inventados de modelos reais como reais: na maquete os concorrentes chamam-se Modelo A a F por isso.
