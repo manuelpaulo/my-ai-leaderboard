@@ -1,0 +1,259 @@
+// Loads a ranking folder and checks it: schema first, then cross-references.
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { join, relative } from 'node:path';
+import { parseDocument } from 'yaml';
+import {
+  Ranking, Run, Judgment, zodIssues, modelIdProblems, REGISTRY_TESTS, REGISTRY_CRITERION_IDS, SUPPORTED_CATEGORIES,
+  type Issue, type RankingT, type RunT, type JudgmentT, type TestT,
+} from '@my-ai-leaderboard/spec';
+import { checkSvg } from '@my-ai-leaderboard/validator-svg';
+import { sampleHashes } from './samples.ts';
+import { lockIssues } from './lock.ts';
+
+export interface ResolvedTest {
+  id: string;
+  title: string;
+  category: string;
+  prompt: string;
+  prompt_sha256: string;
+  attempts: number;
+  selection: TestT['selection'];
+  use?: string;
+  credit?: { name: string; url: string };
+  index: number;
+}
+
+export interface LoadedRun {
+  file: string;
+  data: RunT;
+}
+
+export interface LoadedJudgment {
+  line: number;
+  data: JudgmentT;
+}
+
+export interface Project {
+  dir: string;
+  ranking: RankingT | null;
+  tests: ResolvedTest[];
+  runs: LoadedRun[];
+  judgments: LoadedJudgment[];
+  methodology: string;
+  issues: Issue[];
+  isSample: boolean;
+}
+
+export const sha256 = (buf: Uint8Array | string) => createHash('sha256').update(buf).digest('hex');
+
+export function runDir(test: string, contender: string, attempt: number): string {
+  return join('runs', test, contender, String(attempt));
+}
+
+export function resolveTests(dir: string, ranking: RankingT, issues: Issue[] = []): ResolvedTest[] {
+  const out: ResolvedTest[] = [];
+  ranking.tests.forEach((t, index) => {
+    const path = `tests[${index}]`;
+    if (t.use) {
+      const reg = REGISTRY_TESTS[t.use];
+      if (!reg) {
+        issues.push({ severity: 'error', file: 'ranking.yaml', path: `${path}.use`, rule: 'ref.unknown_registry_test', message: `unknown registry test "${t.use}"`, suggestion: `known tests: ${Object.keys(REGISTRY_TESTS).join(', ')}; or write your own test with id + prompt + category` });
+        return;
+      }
+      out.push({ id: t.id ?? reg.id, title: t.title ?? reg.title, category: reg.category, prompt: reg.prompt, prompt_sha256: reg.prompt_sha256, attempts: t.attempts, selection: t.selection, use: t.use, credit: reg.author, index });
+      return;
+    }
+    const promptFile = join(dir, t.prompt!);
+    if (!existsSync(promptFile)) {
+      issues.push({ severity: 'error', file: 'ranking.yaml', path: `${path}.prompt`, rule: 'ref.missing_file', message: `prompt file "${t.prompt}" not found`, suggestion: `create ${t.prompt} with the exact prompt text` });
+      return;
+    }
+    if (!(SUPPORTED_CATEGORIES as readonly string[]).includes(t.category!)) {
+      issues.push({ severity: 'error', file: 'ranking.yaml', path: `${path}.category`, rule: 'category.unsupported', message: `category "${t.category}" is not supported by this version yet`, suggestion: `supported: ${SUPPORTED_CATEGORIES.join(', ')}` });
+      return;
+    }
+    const prompt = readFileSync(promptFile, 'utf8').trim();
+    out.push({ id: t.id!, title: t.title ?? t.id!, category: t.category!, prompt, prompt_sha256: sha256(prompt), attempts: t.attempts, selection: t.selection, index });
+  });
+  return out;
+}
+
+function listRunFiles(dir: string): string[] {
+  const root = join(dir, 'runs');
+  const out: string[] = [];
+  if (!existsSync(root)) return out;
+  const walk = (d: string, depth: number) => {
+    for (const name of readdirSync(d).sort()) {
+      const full = join(d, name);
+      if (statSync(full).isDirectory()) {
+        if (depth < 3) walk(full, depth + 1);
+      } else if (depth === 3 && name === 'run.json') out.push(full);
+    }
+  };
+  walk(root, 0);
+  return out;
+}
+
+export function loadProject(dir: string): Project {
+  const issues: Issue[] = [];
+  const p: Project = { dir, ranking: null, tests: [], runs: [], judgments: [], methodology: '', issues, isSample: false };
+  const rankingFile = join(dir, 'ranking.yaml');
+  if (!existsSync(rankingFile)) {
+    issues.push({ severity: 'error', file: 'ranking.yaml', path: '', rule: 'file.missing', message: `no ranking.yaml in ${dir}`, suggestion: 'run `npx create-my-ai-leaderboard <folder> --template pelican --yes` or pass the ranking folder' });
+    return p;
+  }
+  const doc = parseDocument(readFileSync(rankingFile, 'utf8'));
+  if (doc.errors.length) {
+    for (const e of doc.errors) issues.push({ severity: 'error', file: 'ranking.yaml', path: '', rule: 'yaml.syntax', message: e.message.split('\n')[0]! });
+    return p;
+  }
+  const parsed = Ranking.safeParse(doc.toJS());
+  if (!parsed.success) {
+    issues.push(...zodIssues('ranking.yaml', parsed.error, doc.toJS()));
+    return p;
+  }
+  const r = parsed.data;
+  p.ranking = r;
+
+  if (r.author.x === '@example' || r.author.x === 'example' || r.author.github === 'example') issues.push({ severity: 'warning', file: 'ranking.yaml', path: 'author', rule: 'author.example', message: 'author is still the template placeholder', suggestion: 'set author.x, author.github or author.bluesky to your own account' });
+  if (r.contenders.length === 0) issues.push({ severity: 'error', file: 'ranking.yaml', path: 'contenders', rule: 'contenders.empty', message: 'no contenders yet', suggestion: 'import your files: my-ai-leaderboard import <folder> --add-contenders --interface <api|chat-app|agent:name@version>' });
+
+  // Unique ids and references inside ranking.yaml.
+  for (const [list, name] of [[r.contenders, 'contenders'], [r.criteria, 'criteria']] as const) {
+    const seen = new Set<string>();
+    list.forEach((x, i) => {
+      if (seen.has(x.id)) issues.push({ severity: 'error', file: 'ranking.yaml', path: `${name}[${i}].id`, rule: 'id.duplicate', message: `duplicate id "${x.id}"`, suggestion: 'give each entry a unique id' });
+      seen.add(x.id);
+    });
+  }
+  r.criteria.forEach((c, i) => {
+    if (c.maps_to && !REGISTRY_CRITERION_IDS.has(c.maps_to)) issues.push({ severity: 'error', file: 'ranking.yaml', path: `criteria[${i}].maps_to`, rule: 'ref.unknown_criterion', message: `unknown registry criterion "${c.maps_to}"`, suggestion: 'remove maps_to to keep it local, or use e.g. canon/overall.preference' });
+  });
+  r.contenders.forEach((c, i) => {
+    for (const pr of modelIdProblems(c.model)) issues.push({ severity: pr.severity, file: 'ranking.yaml', path: `contenders[${i}].model`, rule: pr.rule, message: pr.message, suggestion: pr.suggestion });
+    if (c.model.startsWith('unknown/')) issues.push({ severity: 'warning', file: 'ranking.yaml', path: `contenders[${i}].model`, rule: 'contender.model_unknown', message: `contender "${c.id}" has no real model id yet`, suggestion: 'set model to the models.dev id, e.g. anthropic/claude-fable-5-2' });
+  });
+  if (r.page?.blocks && !r.page.blocks.includes('methodology')) {
+    issues.push({ severity: 'error', file: 'ranking.yaml', path: 'page.blocks', rule: 'page.methodology_required', message: 'the methodology block cannot be removed', suggestion: 'add "methodology" to page.blocks' });
+  }
+
+  p.tests = resolveTests(dir, r, issues);
+  const testIds = new Set<string>();
+  for (const t of p.tests) {
+    if (testIds.has(t.id)) issues.push({ severity: 'error', file: 'ranking.yaml', path: `tests[${t.index}]`, rule: 'id.duplicate', message: `two tests resolve to id "${t.id}"`, suggestion: 'set a distinct "id" on one of them' });
+    testIds.add(t.id);
+  }
+  const testById = new Map(p.tests.map((t) => [t.id, t]));
+  const contenderIds = new Set(r.contenders.map((c) => c.id));
+  const criterionIds = new Set(r.criteria.map((c) => c.id));
+
+  // methodology.md
+  const mFile = join(dir, 'methodology.md');
+  p.methodology = existsSync(mFile) ? readFileSync(mFile, 'utf8').trim() : '';
+  if (!p.methodology) issues.push({ severity: 'error', file: 'methodology.md', path: '', rule: 'methodology.required', message: 'methodology.md is missing or empty', suggestion: 'describe how you ran the tests: where, which settings, how many attempts, how you judged' });
+
+  // Runs
+  const samples = sampleHashes();
+  for (const file of listRunFiles(dir)) {
+    const rel = relative(dir, file);
+    let raw: unknown;
+    try {
+      raw = JSON.parse(readFileSync(file, 'utf8'));
+    } catch (e) {
+      issues.push({ severity: 'error', file: rel, path: '', rule: 'json.syntax', message: (e as Error).message });
+      continue;
+    }
+    const res = Run.safeParse(raw);
+    if (!res.success) {
+      issues.push(...zodIssues(rel, res.error, raw));
+      continue;
+    }
+    const run = res.data;
+    const [, tDir, cDir, nDir] = rel.split(/[\\/]/);
+    if (run.test !== tDir || run.contender !== cDir || String(run.attempt) !== nDir) {
+      issues.push({ severity: 'error', file: rel, path: '', rule: 'run.path_mismatch', message: `run.json says ${run.test}/${run.contender}/${run.attempt} but lives in runs/${tDir}/${cDir}/${nDir}`, suggestion: 'move the folder or fix test/contender/attempt' });
+      continue;
+    }
+    const test = testById.get(run.test);
+    if (!test) issues.push({ severity: 'error', file: rel, path: 'test', rule: 'ref.unknown_test', message: `unknown test "${run.test}"`, suggestion: `tests: ${[...testById.keys()].join(', ')}` });
+    if (!contenderIds.has(run.contender)) issues.push({ severity: 'error', file: rel, path: 'contender', rule: 'ref.unknown_contender', message: `unknown contender "${run.contender}"`, suggestion: `add it to contenders in ranking.yaml (id: ${run.contender}, model, interface)` });
+    if (test && run.attempt > test.attempts) issues.push({ severity: 'error', file: rel, path: 'attempt', rule: 'run.too_many_attempts', message: `attempt ${run.attempt} but test "${test.id}" declares attempts: ${test.attempts}`, suggestion: `raise tests[${test.index}].attempts or remove the extra attempt` });
+    if (test && run.prompt_sha256 && run.prompt_sha256 !== test.prompt_sha256) issues.push({ severity: 'error', file: rel, path: 'prompt_sha256', rule: 'run.prompt_mismatch', message: 'prompt_sha256 does not match the test prompt', suggestion: 'a different prompt is a different test: create your own test, or fix the hash' });
+    if (run.status === 'ok' && run.artifacts.length === 0) issues.push({ severity: 'error', file: rel, path: 'artifacts', rule: 'run.ok_without_artifact', message: 'status is ok but there are no artifacts', suggestion: 'add the artifact, or set status to failed / refused / timeout / invalid / truncated' });
+    run.artifacts.forEach((a, i) => {
+      const af = join(file, '..', a.path);
+      if (!existsSync(af)) {
+        issues.push({ severity: 'error', file: rel, path: `artifacts[${i}].path`, rule: 'artifact.missing', message: `artifact "${a.path}" not found`, suggestion: 'restore the file or remove it from artifacts' });
+        return;
+      }
+      const buf = readFileSync(af);
+      if (sha256(buf) !== a.sha256) issues.push({ severity: 'error', file: rel, path: `artifacts[${i}].sha256`, rule: 'artifact.hash_mismatch', message: `"${a.path}" does not match its sha256`, suggestion: `if the change is intended, set sha256 to ${sha256(buf)}` });
+      if (samples.has(a.sha256)) p.isSample = true;
+      if (run.status === 'ok' && a.type === 'svg') {
+        const c = checkSvg(buf);
+        if (c.status !== 'ok') issues.push({ severity: 'error', file: rel, path: 'status', rule: 'artifact.invalid_svg', message: `"${a.path}" is not a valid SVG (${c.reason}) but status is ok`, suggestion: `set status to "${c.status}" — a failure is a result and loses to any valid attempt` });
+        for (const w of c.warnings) issues.push({ severity: 'warning', file: rel, path: `artifacts[${i}]`, rule: 'artifact.svg_warning', message: w });
+      }
+    });
+    const ev = run.evidence;
+    if (ev.level === 'N3') issues.push({ severity: 'error', file: rel, path: 'evidence.level', rule: 'evidence.n3_unavailable', message: 'N3 needs a verified CI attestation, which this version cannot check yet', suggestion: 'use N2 or lower' });
+    if (ev.level === 'N2' && (!ev.raw || !existsSync(join(file, '..', ev.raw)))) issues.push({ severity: 'error', file: rel, path: 'evidence.raw', rule: 'evidence.n2_needs_raw', message: 'N2 needs the raw API response saved next to run.json', suggestion: 'save it and set evidence.raw, or lower evidence.level to N1/N0' });
+    if (ev.level === 'N1' && (!ev.transcript_url || !run.prompt_sha256)) issues.push({ severity: 'error', file: rel, path: 'evidence', rule: 'evidence.n1_needs_transcript', message: 'N1 needs transcript_url (link to the conversation) and prompt_sha256', suggestion: 'add them, or set evidence.level to N0' });
+    if ((run.recorded_by ?? '').startsWith('template:')) p.isSample = true;
+    p.runs.push({ file: rel, data: run });
+  }
+
+  // Selection
+  for (const t of p.tests) {
+    if (t.selection === 'first') continue;
+    for (const c of r.contenders) {
+      const runs = p.runs.filter((x) => x.data.test === t.id && x.data.contender === c.id);
+      const sel = runs.filter((x) => x.data.selected);
+      if (runs.length && sel.length !== 1) issues.push({ severity: 'error', file: runs[0]!.file, path: 'selected', rule: 'selection.needs_one', message: `test "${t.id}" uses selection: ${t.selection}; contender "${c.id}" needs exactly one attempt with "selected": true (found ${sel.length})`, suggestion: 'mark the chosen attempt with "selected": true' });
+    }
+  }
+  for (const t of p.tests) {
+    for (const c of r.contenders) {
+      if (!p.runs.some((x) => x.data.test === t.id && x.data.contender === c.id)) issues.push({ severity: 'warning', file: 'ranking.yaml', path: 'contenders', rule: 'contender.no_runs', message: `contender "${c.id}" has no attempt for test "${t.id}" and is left out of it`, suggestion: `record one: my-ai-leaderboard record --test ${t.id} --contender ${c.id} --file <artifact>` });
+    }
+  }
+
+  // Judgments
+  const jFile = join(dir, 'judgments.jsonl');
+  const runKeys = new Set(p.runs.map((x) => `${x.data.test}/${x.data.contender}#${x.data.attempt}`));
+  if (existsSync(jFile)) {
+    readFileSync(jFile, 'utf8').split('\n').forEach((lineText, i) => {
+      const line = i + 1;
+      if (!lineText.trim()) return;
+      const where = `judgments.jsonl:${line}`;
+      let raw: unknown;
+      try {
+        raw = JSON.parse(lineText);
+      } catch (e) {
+        issues.push({ severity: 'error', file: where, path: '', rule: 'json.syntax', message: (e as Error).message });
+        return;
+      }
+      const res = Judgment.safeParse(raw);
+      if (!res.success) {
+        issues.push(...zodIssues(where, res.error, raw));
+        return;
+      }
+      const j = res.data;
+      if (!testById.has(j.test)) issues.push({ severity: 'error', file: where, path: 'test', rule: 'ref.unknown_test', message: `unknown test "${j.test}"` });
+      if (!criterionIds.has(j.criterion)) issues.push({ severity: 'error', file: where, path: 'criterion', rule: 'ref.unknown_criterion', message: `unknown criterion "${j.criterion}"`, suggestion: `criteria: ${[...criterionIds].join(', ')}` });
+      for (const side of ['a', 'b'] as const) {
+        if (!runKeys.has(`${j.test}/${j[side]}`)) issues.push({ severity: 'error', file: where, path: side, rule: 'ref.unknown_attempt', message: `no attempt "${j[side]}" for test "${j.test}"` });
+      }
+      if (j.a.split('#')[0] === j.b.split('#')[0]) issues.push({ severity: 'error', file: where, path: 'b', rule: 'judgment.same_contender', message: 'a and b are the same contender' });
+      if (j.judge.startsWith('sample:')) p.isSample = true;
+      p.judgments.push({ line, data: j });
+    });
+  }
+  if (p.isSample) issues.push({ severity: 'warning', file: 'ranking.yaml', path: '', rule: 'data.sample', message: 'example data from the template is still present; the page shows an "Example data" badge', suggestion: 'run `my-ai-leaderboard remove-examples --yes` once you have your own results' });
+
+  issues.push(...lockIssues(dir));
+  return p;
+}
+
+export const hasErrors = (issues: Issue[]) => issues.some((i) => i.severity === 'error');

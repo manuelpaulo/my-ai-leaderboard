@@ -1,0 +1,132 @@
+// End-to-end: the built CLI (packages/cli/dist/cli.js) used the way a tester or
+// an agent would. Run `pnpm build` first.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const CLI = fileURLToPath(new URL('../packages/cli/dist/cli.js', import.meta.url));
+const tmp = mkdtempSync(join(process.env.TEST_TMPDIR ?? tmpdir(), 'mal-'));
+const dir = join(tmp, 'ranking');
+
+function run(args: string[], cwd = tmp) {
+  const r = spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: 'utf8', input: '' });
+  return { code: r.status, out: r.stdout, err: r.stderr, json: () => JSON.parse(r.stdout) };
+}
+
+const svg = (color: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="${color}"/></svg>\n`;
+
+test('create → validate → build with the example data', () => {
+  const c = run(['create', dir, '--template', 'pelican', '--yes', '--json', '--author-github', 'someone']);
+  assert.equal(c.code, 0, c.err);
+  for (const f of ['ranking.yaml', 'methodology.md', 'AGENTS.md', 'CLAUDE.md', '.gitignore', '.github/workflows/pages.yml', 'ranking.lock', 'judgments.jsonl']) assert.ok(existsSync(join(dir, f)), f);
+  const v = run(['validate', '--json'], dir);
+  assert.equal(v.code, 0, v.out);
+  assert.equal(v.json().summary.example_data, true);
+  const b = run(['build', '--json'], dir);
+  assert.equal(b.code, 0, b.out);
+  const html = readFileSync(join(dir, 'dist/index.html'), 'utf8');
+  assert.match(html, /Example data/);
+  assert.match(html, /Simon Willison/);
+  assert.doesNotMatch(html, /<svg[^>]*xmlns="http:\/\/www.w3.org\/2000\/svg" viewBox="0 0 400 300"/, 'artifacts must not be inlined');
+  const data = JSON.parse(readFileSync(join(dir, 'dist/ranking.json'), 'utf8'));
+  assert.equal(data.spec, 'ranking/0.1');
+  assert.equal(data.results[0].leaderboard.at(-1).contender, 'model-f');
+});
+
+test('create refuses a non-empty folder', () => {
+  const c = run(['create', dir, '--yes']);
+  assert.equal(c.code, 3);
+});
+
+test('remove-examples needs --yes without a terminal, then empties the template', () => {
+  assert.equal(run(['remove-examples'], dir).code, 2);
+  const dry = run(['remove-examples', '--dry-run', '--json'], dir);
+  assert.equal(dry.json().removed_runs.length, 6);
+  const r = run(['remove-examples', '--yes', '--json'], dir);
+  assert.equal(r.code, 0);
+  assert.equal(r.json().removed_contenders.length, 6);
+  const v = run(['validate', '--json'], dir);
+  assert.equal(v.code, 1, 'no contenders left is invalid');
+  const issue = v.json().issues.find((i: { path: string }) => i.path === 'contenders');
+  assert.ok(issue, JSON.stringify(v.json().issues));
+});
+
+test('import a folder: new contenders, invalid SVG and failures are results, idempotent', () => {
+  const src = join(tmp, 'mine');
+  mkdirSync(src);
+  writeFileSync(join(src, 'Fable 5.2.svg'), svg('red'));
+  writeFileSync(join(src, 'fable 5.2.json'), JSON.stringify({ latency_s: 30, usage: { cost_usd: 0.1 } }));
+  writeFileSync(join(src, 'sol.svg'), svg('blue'));
+  writeFileSync(join(src, 'broken.svg'), '<svg xmlns="http://www.w3.org/2000/svg"><g><circle r="1"/>');
+  writeFileSync(join(src, 'thinker.json'), JSON.stringify({ status: 'timeout', note: 'no answer after 10 min' }));
+  writeFileSync(join(src, 'notes.txt'), 'ignored');
+
+  const noIface = run(['import', src, '--add-contenders', '--json'], dir);
+  assert.equal(noIface.code, 2);
+  assert.match(noIface.json().error.suggestion, /chat-app/);
+
+  const dry = run(['import', src, '--add-contenders', '--interface', 'agent:claude-code@2.1', '--dry-run', '--json'], dir);
+  assert.equal(dry.code, 0, dry.out);
+  assert.ok(!existsSync(join(dir, 'runs/pelican-bicycle/sol')), 'dry run writes nothing');
+
+  const r = run(['import', src, '--add-contenders', '--interface', 'agent:claude-code@2.1', '--recorded-by', 'agent:claude-code@2.1', '--json'], dir);
+  assert.equal(r.code, 0, r.out);
+  const byId = Object.fromEntries(r.json().results.map((x: { contender: string; status: string }) => [x.contender, x.status]));
+  assert.deepEqual(byId, { broken: 'truncated', 'fable-5.2': 'ok', sol: 'ok', thinker: 'timeout' });
+  assert.deepEqual(r.json().skippedFiles, ['notes.txt']);
+
+  const again = run(['import', src, '--json'], dir);
+  assert.equal(again.json().created, 0, 'second import changes nothing');
+
+  const v = run(['validate', '--json'], dir);
+  assert.equal(v.code, 0, v.out);
+  assert.ok(v.json().issues.some((i: { rule: string }) => i.rule === 'contender.model_unknown'));
+  assert.equal(v.json().summary.example_data, false);
+  const b = run(['build', '--json'], dir);
+  assert.equal(b.code, 0, b.out);
+  const lb = b.json().tests[0].leaderboard.map((x: { contender: string }) => x.contender);
+  assert.deepEqual(lb.slice(-2).sort(), ['broken', 'thinker'], 'failures rank last');
+  assert.doesNotMatch(readFileSync(join(dir, 'dist/index.html'), 'utf8'), /Example data/);
+});
+
+test('record: single attempt, attempt limit, unknown status', () => {
+  const f = join(tmp, 'sol2.svg');
+  writeFileSync(f, svg('green'));
+  const over = run(['record', '--test', 'pelican-bicycle', '--contender', 'sol', '--file', f, '--json'], dir);
+  assert.equal(over.code, 1);
+  assert.match(over.json().error.suggestion, /attempts/);
+  assert.equal(run(['record', '--test', 'pelican-bicycle', '--contender', 'sol', '--status', 'meh'], dir).code, 2);
+});
+
+test('judge refuses human judgments without a person at the keyboard', () => {
+  const j = run(['judge', '--judge', 'human:x/@me', '--no-input', '--json'], dir);
+  assert.equal(j.code, 4);
+  assert.match(j.json().error.message, /refusing/);
+});
+
+test('validate --json gives fixable errors', () => {
+  const file = join(dir, 'ranking.yaml');
+  const orig = readFileSync(file, 'utf8');
+  writeFileSync(file, orig.replace(/\n\s+selection: first.*\n/, '\n').replace('mode: blind-pairwise', 'mode: vibes'));
+  const v = run(['validate', '--json'], dir);
+  assert.equal(v.code, 1);
+  const issues = v.json().issues as Array<{ path: string; rule: string; suggestion?: string }>;
+  const sel = issues.find((i) => i.path === 'tests[0].selection');
+  assert.equal(sel?.rule, 'schema.required');
+  const mode = issues.find((i) => i.path === 'judging.mode');
+  assert.match(mode?.suggestion ?? '', /blind-pairwise/);
+  assert.equal(run(['build'], dir).code, 1, 'build fails on invalid data');
+  writeFileSync(file, orig);
+});
+
+test('usage errors and schema', () => {
+  assert.equal(run(['frobnicate']).code, 2);
+  assert.equal(run(['validate', '--nope']).code, 2);
+  const s = run(['schema', 'run']);
+  assert.equal(s.code, 0);
+  assert.equal(JSON.parse(s.out).title.startsWith('runs/'), true);
+});
