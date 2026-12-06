@@ -265,29 +265,67 @@ ${comparatorSection({ title: 'Which one is better?', progress: `You judged 0 of 
 `;
 }
 
-/** 1200×630 card rendered to og.png by a headless browser at build time. */
-export function renderOgCard(o: { title: string; subtitle: string; sample: boolean; accent: string; css: string; assetBase: string; images: Array<{ src: string; label: string; winner?: boolean }>; score?: string }): string {
-  const imgs = o.images
-    .slice(0, 4)
-    .map((i) => `<figure class="og-fig${i.winner ? ' og-win' : ''}"><div class="og-art">${i.src ? `<img src="${esc(i.src)}" alt="">` : '<span class="og-none">no image</span>'}</div><figcaption>${esc(i.label)}</figcaption></figure>`)
-    .join('');
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>:root{--accent:${o.accent}}${o.css.replace(/url\(fonts\//g, `url(${o.assetBase}fonts/`)}
-html,body{margin:0;width:1200px;height:630px;overflow:hidden;background:#F4F5F7;color:#16181D;font-family:Inter,system-ui,sans-serif;color-scheme:light}
-.og{box-sizing:border-box;width:1200px;height:630px;padding:44px 52px;display:flex;flex-direction:column;gap:22px}
-.og-top{display:flex;align-items:center;gap:18px}.og-top .logo{width:56px;height:56px;border-radius:14px}
-.og-title{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:44px;letter-spacing:-.02em;line-height:1.05}
-.og-sub{font-size:22px;color:#5B616E;margin-top:4px}
-.og-row{flex:1;display:flex;gap:18px;min-height:0}
-.og-fig{margin:0;flex:1;display:flex;flex-direction:column;gap:10px;min-width:0}
-.og-art{flex:1;background:#fff;border-radius:18px;display:flex;align-items:center;justify-content:center;overflow:hidden;border:3px solid transparent}
+export interface ShareItem {
+  /** Still picture; empty for a failed attempt. */
+  src: string;
+  label: string;
+  sub?: string;
+  winner?: boolean;
+  fail?: string;
+}
+
+const cardCss = (accent: string, css: string, assetBase: string, w: number, h: number) => `:root{--accent:${accent}}${css.replace(/url\(fonts\//g, `url(${assetBase}fonts/`)}
+html,body{margin:0;width:${w}px;height:${h}px;overflow:hidden;background:#F4F5F7;color:#16181D;font-family:Inter,system-ui,sans-serif;color-scheme:light}
+.og{box-sizing:border-box;width:${w}px;height:${h}px;padding:40px 48px;display:flex;flex-direction:column;gap:20px}
+.og-top{display:flex;align-items:center;gap:18px}.og-top .logo{width:56px;height:56px;border-radius:14px;flex:none}
+.og-title{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:42px;letter-spacing:-.02em;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.og-sub{font-size:21px;color:#5B616E;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.og-row{flex:1;display:grid;gap:16px;min-height:0}
+.og-fig{margin:0;display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
+.og-art{flex:1;min-height:0;background:#fff;border-radius:16px;display:flex;align-items:center;justify-content:center;overflow:hidden;border:3px solid transparent}
 .og-win .og-art{border-color:var(--accent)}
 .og-art img{width:92%;height:92%;object-fit:contain}
-.og-none{color:#9A2A12;font-weight:600;font-size:20px}
-figcaption{font-weight:600;font-size:22px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.og-none{color:#9A2A12;font-weight:600;font-size:20px;text-align:center;padding:8px}
+figcaption{font-weight:600;font-size:20px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+figcaption small{display:block;font-weight:400;font-size:15px;color:#5B616E}
 .og-score{align-self:center;font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:72px;padding:0 10px}
-.og-badge{margin-left:auto;font-size:20px;font-weight:600;padding:8px 14px;border-radius:999px;background:#FFF1D6;color:#7A4B00}
-</style></head><body><div class="og">
+.og-badge{margin-left:auto;flex:none;font-size:19px;font-weight:600;padding:8px 14px;border-radius:999px;background:#FFF1D6;color:#7A4B00}
+.og-foot{font-size:16px;color:#5B616E;display:flex;justify-content:space-between}`;
+
+/** A picture for sharing: one row (≤4 results, or a pair with the score) or a grid. */
+export function renderShareCard(o: { width: number; height: number; title: string; subtitle: string; sample: boolean; accent: string; css: string; assetBase: string; items: ShareItem[]; score?: string; footer?: string }): string {
+  const fig = (i: ShareItem) => `<figure class="og-fig${i.winner ? ' og-win' : ''}"><div class="og-art">${i.src ? `<img src="${esc(i.src)}" alt="">` : `<span class="og-none">${esc(i.fail ?? 'no result')}</span>`}</div><figcaption>${esc(i.label)}${i.sub ? `<small>${esc(i.sub)}</small>` : ''}</figcaption></figure>`;
+  const items = o.items.slice(0, 10);
+  const n = items.length;
+  let row: string;
+  let cols: string;
+  if (o.score && n === 2) {
+    cols = 'grid-template-columns:1fr auto 1fr';
+    row = `${fig(items[0]!)}<div class="og-score">${esc(o.score)}</div>${fig(items[1]!)}`;
+  } else {
+    const c = n <= 4 ? Math.max(n, 1) : n <= 6 ? 3 : n <= 8 ? 4 : 5;
+    cols = `grid-template-columns:repeat(${c},minmax(0,1fr));grid-template-rows:repeat(${Math.ceil(n / c) || 1},minmax(0,1fr))`;
+    row = items.map(fig).join('');
+  }
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>${cardCss(o.accent, o.css, o.assetBase, o.width, o.height)}</style></head><body><div class="og">
 <div class="og-top"><div class="logo">${LOGO}</div><div style="min-width:0"><div class="og-title">${esc(o.title)}</div><div class="og-sub">${esc(o.subtitle)}</div></div>${o.sample ? '<span class="og-badge">Example data</span>' : ''}</div>
-<div class="og-row">${o.score && o.images.length === 2 ? `${imgs.split('</figure>')[0]}</figure><div class="og-score">${esc(o.score)}</div>${imgs.split('</figure>')[1]}</figure>` : imgs}</div>
+<div class="og-row" style="${cols}">${row}</div>
+${o.footer ? `<div class="og-foot"><span>${esc(o.footer)}</span><span>my-ai-leaderboard</span></div>` : ''}
 </div></body></html>`;
+}
+
+/** 1200×630 card rendered to og.png by a headless browser at build time. */
+export function renderOgCard(o: { title: string; subtitle: string; sample: boolean; accent: string; css: string; assetBase: string; images: Array<{ src: string; label: string; winner?: boolean }>; score?: string }): string {
+  return renderShareCard({ width: 1200, height: 630, title: o.title, subtitle: o.subtitle, sample: o.sample, accent: o.accent, css: o.css, assetBase: o.assetBase, items: o.images, score: o.score });
+}
+
+/** Title strip placed above two videos side by side (social MP4). */
+export function renderVideoHeader(o: { width: number; height: number; title: string; left: string; right: string; score?: string; sample: boolean; accent: string; css: string; assetBase: string }): string {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>${cardCss(o.accent, o.css, o.assetBase, o.width, o.height)}
+.vh{box-sizing:border-box;width:${o.width}px;height:${o.height}px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 28px;gap:16px;background:#16181D;color:#fff}
+.vh-name{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:${Math.round(o.height * 0.3)}px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vh-r{text-align:right}
+.vh-mid{text-align:center;font-size:${Math.round(o.height * 0.17)}px;color:#C9CDD6;max-width:${Math.round(o.width * 0.4)}px}
+.vh-mid b{display:block;color:var(--accent);font-size:${Math.round(o.height * 0.13)}px;letter-spacing:.06em;text-transform:uppercase}
+</style></head><body><div class="vh"><div class="vh-name">${esc(o.left)}</div><div class="vh-mid">${o.sample ? '<b>Example data</b>' : ''}${esc(o.title)}${o.score ? ` · ${esc(o.score)}` : ''}</div><div class="vh-name vh-r">${esc(o.right)}</div></div></body></html>`;
 }
