@@ -59,6 +59,18 @@ export function ogHtml(m: PageModel, css: string): string {
   return renderOgCard({ title: m.title, subtitle, sample: m.sample, accent: m.accent, css, assetBase: 'assets/', images, score });
 }
 
+/** Screenshots an HTML file at the given size. Returns an error message, or null. */
+export function shoot(chrome: string, htmlFile: string, png: string, w: number, h: number): string | null {
+  rmSync(png, { force: true });
+  const r = spawnSync(
+    chrome,
+    ['--headless', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--mute-audio', '--no-first-run', '--allow-file-access-from-files', '--virtual-time-budget=3000', `--window-size=${w},${h}`, `--screenshot=${png}`, pathToFileURL(htmlFile).href],
+    { stdio: 'ignore', timeout: 60_000 },
+  );
+  if (r.error || !existsSync(png) || statSync(png).size === 0) return `the browser did not produce an image (${r.error?.message ?? `exit ${r.status}`})`;
+  return null;
+}
+
 export async function renderOg(out: string, m: PageModel, css: string): Promise<{ file?: string; skipped?: string }> {
   const chrome = findChrome();
   if (!chrome) return { skipped: process.env.CHROME_PATH ? `CHROME_PATH does not exist: ${process.env.CHROME_PATH}` : 'no Chrome or Chromium found' };
@@ -66,13 +78,8 @@ export async function renderOg(out: string, m: PageModel, css: string): Promise<
   const png = join(out, 'og.png');
   writeFileSync(html, ogHtml(m, css));
   try {
-    const r = spawnSync(
-      chrome,
-      ['--headless', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--mute-audio', '--no-first-run', '--allow-file-access-from-files', '--virtual-time-budget=3000', '--window-size=1200,630', `--screenshot=${png}`, pathToFileURL(html).href],
-      { stdio: 'ignore', timeout: 60_000 },
-    );
-    if (r.error || !existsSync(png) || statSync(png).size === 0) return { skipped: `the browser did not produce an image (${r.error?.message ?? `exit ${r.status}`})` };
-    return { file: png };
+    const err = shoot(chrome, html, png, 1200, 630);
+    return err ? { skipped: err } : { file: png };
   } finally {
     rmSync(html, { force: true });
   }

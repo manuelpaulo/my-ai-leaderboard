@@ -12,6 +12,7 @@ import { VERSION } from './version.ts';
 import { importFolder, recordAttempt } from './commands/record.ts';
 import { build } from './commands/build.ts';
 import { judge } from './commands/judge.ts';
+import { social } from './commands/social.ts';
 import { create, removeExamples, writeLock, schemaPath } from './commands/manage.ts';
 import { updateIndex, loadIndex, suggest, lookup, cachePath } from './models.ts';
 
@@ -31,6 +32,8 @@ Commands
   validate [dir]          Check everything; --json lists fixable errors
   build [dir]             Static site + ranking.json + og.png in dist/ (fails on invalid data)
                             [--site-url https://…] [--no-og]; 2 contenders = battle page
+  social [dir]            Pictures (PNG) and side-by-side videos (MP4) to post, in social/
+                            [--test id] [--out dir] [--no-video]; needs Chrome (and ffmpeg for videos)
   remove-examples         Delete the template's example contenders, runs and votes
   lock                    Pin the built-in plugins in ranking.lock
   schema <name>           Print a JSON Schema: ranking | run | judgment
@@ -95,6 +98,7 @@ const OPTIONS = {
   offline: { type: 'boolean' },
   'site-url': { type: 'string' },
   'no-og': { type: 'boolean' },
+  'no-video': { type: 'boolean' },
   open: { type: 'boolean' },
   limit: { type: 'string' },
 } as const satisfies ParseArgsConfig['options'];
@@ -139,7 +143,7 @@ async function main(argv: string[]): Promise<number> {
   }
   const interactive = !!process.stdin.isTTY && !v['no-input'];
   const dryRun = !!v['dry-run'];
-  const dir = resolve(v.dir ?? (['validate', 'build', 'judge', 'lock', 'remove-examples'].includes(cmd) && rest[0] ? rest[0] : '.'));
+  const dir = resolve(v.dir ?? (['validate', 'build', 'judge', 'lock', 'remove-examples', 'social'].includes(cmd) && rest[0] ? rest[0] : '.'));
 
   switch (cmd) {
     case 'create': {
@@ -200,6 +204,14 @@ async function main(argv: string[]): Promise<number> {
         }
         throw e;
       }
+    }
+    case 'social': {
+      const r = await social(dir, { out: v.out, test: v.test, video: !v['no-video'], dryRun });
+      out(
+        `${dryRun ? 'Would write' : 'Wrote'} ${r.files.length} file(s) in ${r.out}${r.example_data ? ' (example data: the pictures say so)' : ''}\n${r.files.map((f) => `  ${f.file.slice(r.out.length + 1)}  ${f.what}`).join('\n')}`,
+        { ok: true, dry_run: dryRun, ...r },
+      );
+      return EXIT.OK;
     }
     case 'judge': {
       const rl = interactive ? createInterface({ input: process.stdin, output: process.stderr }) : null;

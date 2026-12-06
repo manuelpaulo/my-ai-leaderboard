@@ -354,7 +354,8 @@ export interface BuildOptions {
   og?: boolean;
 }
 
-export async function build(dir: string, o: BuildOptions) {
+/** Loads the ranking and computes everything the page shows. Throws on invalid data. */
+export function pageModel(dir: string, o: { siteUrl?: string } = {}) {
   const p = loadProject(dir);
   if (hasErrors(p.issues)) {
     const n = p.issues.filter((i) => i.severity === 'error').length;
@@ -396,6 +397,11 @@ export async function build(dir: string, o: BuildOptions) {
     generator: GENERATOR,
     assetBase: 'assets/',
   };
+  return { p, results, date, model, layout, siteUrl, hasSite };
+}
+
+export async function build(dir: string, o: BuildOptions) {
+  const { p, results, date, model, layout, siteUrl, hasSite } = pageModel(dir, o);
   const css = readFileSync(siteAsset('styles.css'), 'utf8');
   const out = resolve(dir, o.out ?? 'dist');
   const files = ['index.html', 'ranking.json', 'assets/app.js', 'assets/fonts/*', ...p.runs.flatMap((x) => x.data.artifacts.flatMap(artifactFiles).map((f) => artifactUrl(x.data, f)))];
