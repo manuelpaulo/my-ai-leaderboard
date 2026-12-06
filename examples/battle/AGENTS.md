@@ -35,6 +35,9 @@ npx my-ai-leaderboard record --test lighthouse --contender new --status failed -
 # 3. Check, fix what it reports, build
 npx my-ai-leaderboard validate --json
 npx my-ai-leaderboard build --json
+
+# 4. Pictures and side-by-side videos to post (in social/, not published)
+npx my-ai-leaderboard social --json             # needs Chrome/Chromium (CHROME_PATH), and ffmpeg for videos
 ```
 
 Then set each new contender's real `model` id and `name` in `ranking.yaml`. `import` writes `unknown/<id>` as a placeholder. Find the id with:
