@@ -1,0 +1,53 @@
+# my-ai-leaderboard
+
+Open-source framework that lets anyone publish their own AI model ranking (the "vibe tests" people post on X: SVG pelicans, Three.js scenes, music, games) as a static site, in an open format that an aggregator can compare across rankings.
+
+The full design is in `docs/SPEC.md` (Portuguese); the ranking page spec is `docs/PAGE-SPEC.md` and its mockup (Design canvas export) is in `docs/mockup/`. Read it before any non-trivial change. This file holds the decisions that are fixed.
+
+## Names and scope
+
+- This repo: **my-ai-leaderboard** (framework, CLI, site template, official plugins). npm: `my-ai-leaderboard`, scaffolder `create-my-ai-leaderboard`.
+- Aggregator: **airankingaggregator.com**, a separate project. Linking a ranking to it is opt-in; a site can disconnect or publish to any other aggregator that reads the same format. Never make the framework depend on it.
+- Licenses: code Apache-2.0; spec and registries CC0; ranking data CC-BY-4.0 by default.
+- README in English, `README.pt.md` alongside. Docs and code comments in English.
+
+## Fixed design decisions
+
+- A ranking is data; the page is a view. Source of truth: `ranking.yaml`, `runs/<test>/<contender>/<n>/run.json` + artifacts, `judgments.jsonl`, `methodology.md` (required). Build outputs a static site and `ranking.json`.
+- Spec version string: `ranking/0.1`. Validate everything with JSON Schema (`packages/spec`), types via Zod. Invalid input fails the build.
+- Contender = model ID (from models.dev) + snapshot + interface (`api` | `chat-app` | `agent:<name>@<version>`) + provider + settings. Human contenders allowed (`human:<id>`).
+- Tests: registry tests `canon/<category>/<name>@<version>` with exact prompt + SHA-256; changing the prompt = new version. Parametric tests (`{animal}` riding a `{vehicle}`) supported.
+- Every test declares `attempts` and `selection: first | best_of_n | author_pick`.
+- Failed attempts (`failed | refused | timeout | invalid | truncated`) are results: they lose to any valid attempt.
+- Criteria: local ones are free; only those with `maps_to: canon/...` (16 in v0, see SPEC) enter cross-ranking comparison.
+- All judgments reduce to pairwise comparisons within the same test × criterion × judge. Judge types: `human:`, `llm:<model>@<prompt sha>`, `auto:<plugin>@<version>`, `key:<file>`.
+- Blind comparator: randomized sides, ~10% pairs repeated swapped, registry anchors mixed in silently, keyboard ← A, ↓ tie, → B.
+- Trust levels N0–N3; only N3 (public CI + GitHub artifact attestation) is "verified". An author's own signature or a self-signed runner receipt is not proof of generation.
+
+## Plugins (v1: exactly four types)
+
+`importer`, `validator`, `renderer`, `judge`. Each has a manifest (`name`, `version`, `type`, `media`, `measures`, `runtime`, `needs`) and is pinned by version + hash in `ranking.lock`. TS plugins run in-process; others speak JSON over stdin/stdout. Anything that executes artifacts runs in a container with no network and a time limit. Do not add a `runner` type before phase 3.
+
+Core (not plugins): schema validation, site build, social kit (PNG grid, side-by-side MP4, Open Graph images), export to `ranking.json` and Every Eval Ever.
+
+## Site
+
+- Themes: `gallery` (default), `arcade`, `editorial`; tokens in `ranking.yaml` under `theme:`.
+- Layout, top to bottom: header (title, author, date, trust badge, nav) → leaderboard with intervals + highlight of the winning artifact → gallery per test → blind comparator → cost / family evolution / methodology. Artifacts first.
+- Mobile-first: the leaderboard collapses to rank + name + wins with the interval bar on its own line; the comparator swipes A/B.
+- Light and dark mode, WCAG AA contrast, keyboard-usable comparator, alt text on every artifact. Target Lighthouse ≥ 90 for performance and accessibility.
+- Untrusted HTML artifacts only ever render in sandboxed iframes on a separate origin.
+
+## Stack
+
+pnpm monorepo, TypeScript: `packages/spec`, `packages/cli` (create, import, judge, validate, build), `packages/site` (Astro, static), `packages/plugins/*`. Examples in `examples/pelican`, `examples/threejs`, `examples/music`. Python only for plugins that need it (music21, Blender).
+
+## Current phase: 1
+
+Schema 0.1, initial registries (16 criteria, the pelican test), CLI `validate` + `build`, folder importer, blind comparator, page blocks, themes, social kit, README. Exit criterion: 5 example rankings published.
+
+## Working rules
+
+- Keep sample data clearly labelled as example data; never present invented results for real models as real.
+- Credit test authors (the pelican test is Simon Willison's).
+- Prefer small PRs per package; run `validate` on all examples in CI.

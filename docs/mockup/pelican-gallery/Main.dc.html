@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Ranking do pelicano · tema Galeria</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F5F7}
+a{color:#16181D}a:hover{color:#C93412}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid #2F6FEB;outline-offset:2px}
+.rk{display:grid;grid-template-columns:36px minmax(0,1fr) minmax(0,1.3fr) 64px;gap:16px}
+@media (max-width:640px){.rk{grid-template-columns:28px minmax(0,1fr) 56px;gap:10px}.rk-bar{grid-column:1 / -1;order:4}.rk-barlabel{display:none}.card{padding:18px !important;border-radius:16px !important}}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #F4F5F7; font-family: Inter, system-ui, sans-serif; color: #16181D">
+<div style="max-width: 1280px; margin: 0 auto; padding: 24px clamp(12px, 4vw, 32px) 64px; display: flex; flex-direction: column; gap: 24px">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 0 16px; border-bottom: 1px solid #DDE0E6">
+<div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap">
+<div style="width: 44px; height: 44px; border-radius: 12px; background: #16181D; display: flex; align-items: center; justify-content: center">
+<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="7" cy="18" r="5" fill="none" stroke="#FF5A36" stroke-width="2"></circle><circle cx="19" cy="18" r="5" fill="none" stroke="#FF5A36" stroke-width="2"></circle><path d="M7 18L12 10L19 18M12 10H17" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"></path></svg>
+</div>
+<div>
+<div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 22px; letter-spacing: -0.01em">Os meus testes</div>
+<div style="font-size: 14px; color: #5B616E">@exemplo · atualizado a 5 dez 2026 · 3 testes, 6 concorrentes</div>
+</div>
+<span style="font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 999px; background: #E3EEFF; color: #1D4FB8">N2 · Reproduzível</span>
+<span style="font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 999px; background: #FFF1D6; color: #7A4B00">Dados de exemplo</span>
+</div>
+<nav aria-label="Secções" style="display: flex; gap: 8px; flex-wrap: wrap">
+<a href="#classificacao" style="padding: 10px 14px; border-radius: 10px; text-decoration: none; font-weight: 500; font-size: 15px">Classificação</a>
+<a href="#galeria" style="padding: 10px 14px; border-radius: 10px; text-decoration: none; font-weight: 500; font-size: 15px">Galeria</a>
+<a href="#comparar" style="padding: 10px 14px; border-radius: 10px; text-decoration: none; font-weight: 500; font-size: 15px; background: #16181D; color: #FFFFFF">Comparar às cegas</a>
+<a href="#metodologia" style="padding: 10px 14px; border-radius: 10px; text-decoration: none; font-weight: 500; font-size: 15px">Metodologia</a>
+</nav>
+</header>
+
+<section style="display: flex; flex-wrap: wrap; gap: 24px; align-items: stretch">
+<div id="classificacao" class="card" style="flex: 999 1 560px; min-width: 0; background: #FFFFFF; border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap">
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: clamp(26px, 6vw, 34px); letter-spacing: -0.02em; line-height: 1.1">Pelicano numa bicicleta, em SVG</h1>
+<span style="font-size: 14px; color: #5B616E">preferência geral · pares às cegas</span>
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap" role="group" aria-label="Teste">
+<sc-for list="{{tests}}" as="t" hint-placeholder-count="3">
+<button onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="{{t.style}}">{{t.label}}</button>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<div class="rk" style="font-size: 12px; font-weight: 600; color: #5B616E; text-transform: uppercase; letter-spacing: 0.06em; padding: 0 12px 6px">
+<span>#</span><span>Concorrente</span><span class="rk-barlabel">Força estimada e intervalo</span><span style="text-align: right">Vitórias</span>
+</div>
+<sc-for list="{{contenders}}" as="c" hint-placeholder-count="6">
+<div class="rk" style="align-items: center; padding: 12px; border-radius: 12px; background: {{c.rowBg}}">
+<span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 20px">{{c.rank}}</span>
+<div style="display: flex; align-items: center; gap: 12px; min-width: 0">
+<div style="width: 36px; height: 36px; flex: none; border-radius: 10px; background: {{c.logoBg}}; color: #FFFFFF; font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: center">{{c.mark}}</div>
+<div style="min-width: 0">
+<div style="font-weight: 600; font-size: 15px">{{c.name}}</div>
+<div style="font-size: 13px; color: #5B616E">{{c.setup}}</div>
+</div>
+</div>
+<div class="rk-bar" style="position: relative; height: 24px" role="img" aria-label="{{c.aria}}">
+<div style="position: absolute; left: 0; right: 0; top: 11px; height: 2px; background: #EDEEF2"></div>
+<div style="position: absolute; top: 7px; height: 10px; border-radius: 5px; background: #FFD3C7; left: {{c.lo}}%; width: {{c.w}}%"></div>
+<div style="position: absolute; top: 4px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: #FF5A36; border: 2px solid #FFFFFF; box-shadow: 0 0 0 1px #FF5A36; left: {{c.mid}}%"></div>
+</div>
+<span style="text-align: right; font-weight: 600; font-variant-numeric: tabular-nums">{{c.win}}</span>
+</div>
+</sc-for>
+</div>
+<div style="font-size: 13px; color: #5B616E">Ordenado pelo limite inferior do intervalo. A falha conta como derrota.</div>
+</div>
+
+<aside aria-label="Destaque" class="card" style="flex: 1 1 380px; min-width: 0; background: #16181D; color: #FFFFFF; border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+<div style="font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #FFB59F">Destaque · 1.º lugar</div>
+<div style="background: #FFFFFF; border-radius: 16px; padding: 20px; display: flex; align-items: center; justify-content: center">
+<svg viewBox="0 0 120 90" style="width: 100%; max-width: 340px; height: auto" role="img" aria-label="Pelicano branco de bico laranja a pedalar uma bicicleta vermelha">
+<g transform="rotate(0 60 45)"><circle cx="30" cy="68" r="16" fill="none" stroke="#D93B1F" stroke-width="3"></circle><circle cx="90" cy="68" r="16" fill="none" stroke="#D93B1F" stroke-width="3"></circle><path d="M30 68L52 46L90 68M52 46L46 68L30 68M52 46H72M72 46L76 38" fill="none" stroke="#D93B1F" stroke-width="3" stroke-linecap="round"></path><ellipse cx="52" cy="32" rx="18" ry="12" fill="#FFFFFF" stroke="#2A2D34" stroke-width="1.5"></ellipse><path d="M64 26Q70 14 76 14" fill="none" stroke="#2A2D34" stroke-width="5" stroke-linecap="round"></path><circle cx="77" cy="14" r="7" fill="#FFFFFF" stroke="#2A2D34" stroke-width="1.5"></circle><path d="M82 13L106 20L82 22Z" fill="#FF9F1C"></path><path d="M50 42L46 60M56 42L60 56" stroke="#2A2D34" stroke-width="2" stroke-linecap="round"></path><circle cx="79" cy="12" r="1.4" fill="#2A2D34"></circle></g>
+</svg>
+</div>
+<div>
+<div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 22px">Modelo A</div>
+<div style="font-size: 14px; color: #C9CCD3">API · esforço alto · tentativa 1 de 3 · 41 s · 0,21 USD</div>
+</div>
+<a href="#comparar" style="align-self: flex-start; margin-top: auto; padding: 12px 18px; border-radius: 12px; background: #FF5A36; color: #16181D; font-weight: 600; text-decoration: none">Comparar com outro →</a>
+</aside>
+</section>
+
+<section id="galeria" class="card" style="background: #FFFFFF; border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 12px">
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 26px">Galeria · {{testLabel}}</h2>
+<span style="font-size: 14px; color: #5B616E">Primeira tentativa de cada concorrente · selection: first</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px">
+<sc-for list="{{gallery}}" as="g" hint-placeholder-count="6">
+<a href="#comparar" style="text-decoration: none; color: #16181D; border: 1px solid #E4E6EB; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px; background: #FFFFFF">
+<div style="aspect-ratio: 4 / 3; border-radius: 10px; background: #F7F8FA; display: flex; align-items: center; justify-content: center">
+<sc-if value="{{g.ok}}" hint-placeholder-val="{{true}}">
+<svg viewBox="0 0 120 90" style="width: 88%; height: auto" role="img" aria-label="{{g.alt}}"><g transform="rotate({{g.tilt}} 60 45)"><circle cx="30" cy="68" r="16" fill="none" stroke="{{g.frame}}" stroke-width="3"></circle><circle cx="90" cy="68" r="{{g.wheel}}" fill="none" stroke="{{g.frame}}" stroke-width="3"></circle><path d="M30 68L52 46L90 68M52 46L46 68L30 68M52 46H72" fill="none" stroke="{{g.frame}}" stroke-width="3" stroke-linecap="round"></path><ellipse cx="52" cy="{{g.bodyY}}" rx="18" ry="12" fill="{{g.body}}" stroke="#2A2D34" stroke-width="1.5"></ellipse><circle cx="77" cy="14" r="7" fill="{{g.body}}" stroke="#2A2D34" stroke-width="1.5"></circle><path d="M82 13L{{g.beak}} 20L82 22Z" fill="#FF9F1C"></path></g></svg>
+</sc-if>
+<sc-if value="{{g.failed}}" hint-placeholder-val="{{false}}">
+<div style="text-align: center; color: #9A2A12; font-weight: 600; font-size: 14px; padding: 12px">Falhou<br><span style="font-weight: 400; color: #5B616E">esgotou os tokens sem SVG</span></div>
+</sc-if>
+</div>
+<div style="display: flex; justify-content: space-between; gap: 8px; align-items: center">
+<span style="font-weight: 600; font-size: 14px">{{g.name}}</span>
+<span style="font-size: 12px; color: #5B616E">{{g.note}}</span>
+</div>
+</a>
+</sc-for>
+</div>
+</section>
+
+<section id="comparar" class="card" style="background: #FFFFFF; border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 20px; border: 2px solid #FF5A36">
+<div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 12px">
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 26px">Comparar às cegas</h2>
+<span style="font-size: 14px; color: #5B616E">Julgaste {{judged}} de 30 pares · nomes revelados no fim</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<sc-for list="{{pair}}" as="p" hint-placeholder-count="2">
+<div style="flex: 1 1 320px; min-width: 0; border-radius: 16px; background: #F7F8FA; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<span style="align-self: flex-start; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 18px; width: 36px; height: 36px; border-radius: 10px; background: #16181D; color: #FFFFFF; display: flex; align-items: center; justify-content: center">{{p.side}}</span>
+<svg viewBox="0 0 120 90" style="width: 100%; max-height: 300px" role="img" aria-label="{{p.alt}}"><g transform="rotate({{p.tilt}} 60 45)"><circle cx="30" cy="68" r="16" fill="none" stroke="{{p.frame}}" stroke-width="3"></circle><circle cx="90" cy="68" r="{{p.wheel}}" fill="none" stroke="{{p.frame}}" stroke-width="3"></circle><path d="M30 68L52 46L90 68M52 46L46 68L30 68M52 46H72" fill="none" stroke="{{p.frame}}" stroke-width="3" stroke-linecap="round"></path><ellipse cx="52" cy="{{p.bodyY}}" rx="18" ry="12" fill="{{p.body}}" stroke="#2A2D34" stroke-width="1.5"></ellipse><circle cx="77" cy="14" r="7" fill="{{p.body}}" stroke="#2A2D34" stroke-width="1.5"></circle><path d="M82 13L{{p.beak}} 20L82 22Z" fill="#FF9F1C"></path></g></svg>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; justify-content: center">
+<button onClick="{{voteA}}" style="min-height: 48px; padding: 0 22px; border-radius: 12px; border: 0; background: #16181D; color: #FFFFFF; font-weight: 600">← A é melhor</button>
+<button onClick="{{voteTie}}" style="min-height: 48px; padding: 0 22px; border-radius: 12px; border: 1px solid #C9CCD3; background: #FFFFFF; color: #16181D; font-weight: 600">↓ Empate</button>
+<button onClick="{{voteB}}" style="min-height: 48px; padding: 0 22px; border-radius: 12px; border: 0; background: #16181D; color: #FFFFFF; font-weight: 600">B é melhor →</button>
+</div>
+<div style="text-align: center; font-size: 13px; color: #5B616E">Teclas ← ↓ → · posições sorteadas · alguns pares voltam com os lados trocados</div>
+</section>
+
+<section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px">
+<div class="card" style="background: #FFFFFF; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+<h3 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px">Custo e tempo</h3>
+<sc-for list="{{costs}}" as="k" hint-placeholder-count="4">
+<div style="display: flex; justify-content: space-between; font-size: 14px; padding: 6px 0; border-bottom: 1px solid #EDEEF2"><span>{{k.name}}</span><span style="font-variant-numeric: tabular-nums; color: #3A3F4A">{{k.val}}</span></div>
+</sc-for>
+</div>
+<div class="card" style="background: #FFFFFF; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+<h3 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px">Evolução · família A</h3>
+<svg viewBox="0 0 300 120" style="width: 100%; height: auto" role="img" aria-label="Vitórias da família A por versão: 38, 51, 66 e 74 por cento">
+<line x1="20" y1="100" x2="290" y2="100" stroke="#DDE0E6"></line>
+<polyline points="40,78 120,62 200,44 280,34" fill="none" stroke="#FF5A36" stroke-width="3" stroke-linejoin="round"></polyline>
+<circle cx="40" cy="78" r="5" fill="#FF5A36"></circle><circle cx="120" cy="62" r="5" fill="#FF5A36"></circle><circle cx="200" cy="44" r="5" fill="#FF5A36"></circle><circle cx="280" cy="34" r="6" fill="#16181D"></circle>
+<text x="40" y="116" font-size="11" text-anchor="middle" fill="#5B616E">v1</text><text x="120" y="116" font-size="11" text-anchor="middle" fill="#5B616E">v2</text><text x="200" y="116" font-size="11" text-anchor="middle" fill="#5B616E">v3</text><text x="280" y="116" font-size="11" text-anchor="middle" fill="#5B616E">v4</text>
+</svg>
+<div style="font-size: 13px; color: #5B616E">Mesmo teste, versões sucessivas da mesma família.</div>
+</div>
+<div id="metodologia" style="background: #FFFFFF; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+<h3 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px">Metodologia</h3>
+<p style="margin: 0; font-size: 14px; line-height: 1.55; color: #3A3F4A">3 tentativas por concorrente, conta a primeira. Julgamento às cegas por 2 juízes, com âncoras do registo. Corrido pela CLI via API; respostas brutas guardadas.</p>
+<p style="margin: 0; font-size: 14px; line-height: 1.55; color: #3A3F4A"><strong>Declarações:</strong> sem acesso antecipado nem patrocínio.</p>
+<a href="#metodologia" style="font-weight: 600; font-size: 14px">Ver em airankingaggregator.com →</a>
+</div>
+</section>
+
+<footer style="font-size: 13px; color: #5B616E; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding-top: 8px">
+<span>Teste do pelicano: Simon Willison · dados CC-BY-4.0</span>
+<span>Feito com my-ai-leaderboard · tema Galeria</span>
+</footer>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#FF5A36","options":["#FF5A36","#2F6FEB","#12A150"]},"$preview":{"width":1440,"height":2080}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { test: 'svg', judged: 12, pairIdx: 0 }; }
+  renderVals() {
+    const tests = [
+      { id: 'svg', label: 'Pelicano · SVG', title: 'Pelicano numa bicicleta' },
+      { id: '3d', label: 'Cozy Lisbon · 3D', title: 'Cozy Lisbon' },
+      { id: 'key', label: 'Orçamentos · resposta certa', title: 'Orçamentos de obra' }
+    ];
+    const cur = tests.find((t) => t.id === this.state.test) || tests[0];
+    const contenders = [
+      { mark: 'A', name: 'Modelo A', setup: 'API · esforço alto', lo: 58, hi: 82, win: '74%', logoBg: '#16181D' },
+      { mark: 'B', name: 'Modelo B', setup: 'app de chat', lo: 48, hi: 76, win: '63%', logoBg: '#2F6FEB' },
+      { mark: 'C', name: 'Modelo C', setup: 'API · esforço médio', lo: 40, hi: 66, win: '55%', logoBg: '#7B5CD6' },
+      { mark: 'D', name: 'Modelo D', setup: 'agente de código', lo: 30, hi: 60, win: '46%', logoBg: '#12A150' },
+      { mark: 'E', name: 'Modelo E', setup: 'local · 35B', lo: 18, hi: 46, win: '31%', logoBg: '#B8860B' },
+      { mark: 'F', name: 'Modelo F', setup: 'API · esforço máximo', lo: 4, hi: 28, win: '12%', logoBg: '#9A2A12' }
+    ].map((c, i) => ({ ...c, rank: i + 1, mid: (c.lo + c.hi) / 2, w: c.hi - c.lo, rowBg: i === 0 ? '#FFF4F0' : '#FFFFFF', aria: c.name + ': intervalo de ' + c.lo + ' a ' + c.hi }));
+    const pel = [
+      { name: 'Modelo A', note: '41 s', body: '#FFFFFF', frame: '#D93B1F', tilt: 0, wheel: 16, bodyY: 32, beak: 106, ok: true },
+      { name: 'Modelo B', note: '29 s', body: '#F2F2F2', frame: '#2F6FEB', tilt: -3, wheel: 16, bodyY: 34, beak: 102, ok: true },
+      { name: 'Modelo C', note: '18 s', body: '#E8E1D5', frame: '#12A150', tilt: 4, wheel: 14, bodyY: 30, beak: 98, ok: true },
+      { name: 'Modelo D', note: '3 min', body: '#FFFFFF', frame: '#7B5CD6', tilt: -8, wheel: 16, bodyY: 40, beak: 96, ok: true },
+      { name: 'Modelo E', note: '12 s', body: '#D8D8D8', frame: '#555B66', tilt: 10, wheel: 11, bodyY: 24, beak: 92, ok: true },
+      { name: 'Modelo F', note: '128 mil tokens', ok: false }
+    ];
+    const gallery = pel.map((p) => ({ ...p, failed: !p.ok, alt: 'Pelicano de ' + p.name }));
+    const pairs = [[1, 2], [0, 3], [2, 4], [0, 1]];
+    const pr = pairs[this.state.pairIdx % pairs.length];
+    const pair = [{ ...pel[pr[0]], side: 'A', alt: 'Opção A' }, { ...pel[pr[1]], side: 'B', alt: 'Opção B' }];
+    const next = () => this.setState({ judged: Math.min(30, this.state.judged + 1), pairIdx: this.state.pairIdx + 1 });
+    const accent = this.props.accent ?? '#FF5A36';
+    return {
+      tests: tests.map((t) => ({ ...t, on: t.id === cur.id, pick: () => this.setState({ test: t.id }), style: 'min-height: 44px; padding: 0 16px; border-radius: 999px; font-weight: 600; font-size: 14px; ' + (t.id === cur.id ? 'background: #16181D; color: #FFFFFF; border: 1px solid #16181D' : 'background: #FFFFFF; color: #16181D; border: 1px solid #C9CCD3') })),
+      testLabel: cur.title,
+      contenders,
+      gallery,
+      pair,
+      judged: this.state.judged,
+      voteA: next, voteB: next, voteTie: next,
+      costs: [
+        { name: 'Modelo A · API', val: '0,21 USD · 41 s' },
+        { name: 'Modelo C · API', val: '0,06 USD · 18 s' },
+        { name: 'Modelo E · local', val: '0 USD · 12 s' },
+        { name: 'Modelo F · API', val: '1,28 USD · sem SVG' }
+      ],
+      accent
+    };
+  }
+}
+</script>
+</body>
+</html>
