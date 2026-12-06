@@ -10,10 +10,11 @@ import { fileURLToPath } from 'node:url';
 
 const CLI = fileURLToPath(new URL('../packages/cli/dist/cli.js', import.meta.url));
 const tmp = mkdtempSync(join(process.env.TEST_TMPDIR ?? tmpdir(), 'mal-'));
+const FIXTURE = fileURLToPath(new URL('./fixtures/models-dev-mini.json', import.meta.url));
 const dir = join(tmp, 'ranking');
 
-function run(args: string[], cwd = tmp) {
-  const r = spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: 'utf8', input: '' });
+function run(args: string[], cwd = tmp, env: Record<string, string> = {}) {
+  const r = spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: 'utf8', input: '', env: { ...process.env, MAL_CACHE_DIR: join(tmp, 'cache'), MAL_MODELS_DEV_FILE: '', ...env } });
   return { code: r.status, out: r.stdout, err: r.stderr, json: () => JSON.parse(r.stdout) };
 }
 
@@ -129,4 +130,27 @@ test('usage errors and schema', () => {
   const s = run(['schema', 'run']);
   assert.equal(s.code, 0);
   assert.equal(JSON.parse(s.out).title.startsWith('runs/'), true);
+});
+
+test('model ids are checked against models.dev when the list is available', () => {
+  const file = join(dir, 'ranking.yaml');
+  const orig = readFileSync(file, 'utf8');
+  const before = run(['validate', '--json'], dir).json();
+  assert.ok(before.issues.some((i: { rule: string }) => i.rule === 'models.not_checked'));
+  const up = run(['models', 'update', '--from-file', FIXTURE, '--json'], dir);
+  assert.equal(up.code, 0, up.out);
+  assert.equal(up.json().models, 4);
+  const placeholder = run(['validate', '--json'], dir).json();
+  const fable = placeholder.issues.find((i: { rule: string; path: string }) => i.rule === 'contender.model_unknown' && i.path === 'contenders[1].model');
+  assert.match(fable.suggestion, /anthropic\/claude-fable-5-2/);
+  writeFileSync(file, orig.replace('model: unknown/fable-5.2', 'model: azure/claude-fable-5-2').replace('model: unknown/sol', 'model: openai/gpt-5.6-soll'));
+  const v = run(['validate', '--json'], dir);
+  assert.equal(v.code, 1);
+  const rules = v.json().issues.map((i: { rule: string }) => i.rule);
+  assert.ok(rules.includes('model.reseller_id') && rules.includes('model.unknown_id'), rules.join());
+  const unknown = v.json().issues.find((i: { rule: string }) => i.rule === 'model.unknown_id');
+  assert.match(unknown.suggestion, /did you mean openai\/gpt-5.6-sol/);
+  const s = run(['models', 'search', 'fable 5.2', '--json'], dir);
+  assert.equal(s.json().results[0].id, 'anthropic/claude-fable-5-2');
+  writeFileSync(file, orig);
 });

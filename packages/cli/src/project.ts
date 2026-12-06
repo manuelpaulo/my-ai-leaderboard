@@ -10,6 +10,48 @@ import {
 import { checkSvg } from '@my-ai-leaderboard/validator-svg';
 import { sampleHashes } from './samples.ts';
 import { lockIssues } from './lock.ts';
+import { loadIndex, lookup, suggest, aliasOf, ageDays, STALE_DAYS } from './models.ts';
+
+/** Checks model ids against the cached models.dev list (see models.ts). */
+export function modelIdentityIssues(contenders: Array<{ id: string; name?: string; model: string }>): Issue[] {
+  const issues: Issue[] = [];
+  const index = loadIndex();
+  const fmt = (xs: Array<{ id: string; name: string }>) => xs.map((x) => `${x.id} (${x.name})`).join(', ');
+  const checkable = contenders.filter((c) => !c.model.startsWith('human:') && !c.model.startsWith('example/'));
+  if (checkable.length && !index) {
+    issues.push({ severity: 'warning', file: 'ranking.yaml', path: 'contenders', rule: 'models.not_checked', message: 'model ids were not checked against models.dev (no local copy of the list)', suggestion: 'run `my-ai-leaderboard models update` once (needs the network)' });
+  }
+  if (index && checkable.length && ageDays(index) > STALE_DAYS) {
+    issues.push({ severity: 'warning', file: 'ranking.yaml', path: 'contenders', rule: 'models.stale', message: `the models.dev list is ${Math.floor(ageDays(index))} days old`, suggestion: 'run `my-ai-leaderboard models update`' });
+  }
+  contenders.forEach((c, i) => {
+    const path = `contenders[${i}].model`;
+    if (c.model.startsWith('human:') || c.model.startsWith('example/')) return;
+    const alias = aliasOf(c.model);
+    if (alias) {
+      issues.push({ severity: 'warning', file: 'ranking.yaml', path, rule: 'model.alias', message: `"${c.model}" is an alias of "${alias}"`, suggestion: `use model: ${alias}` });
+      return;
+    }
+    if (c.model.startsWith('unknown/')) {
+      const sug = index ? suggest(index, c.name ?? c.id) : [];
+      issues.push({ severity: 'warning', file: 'ranking.yaml', path, rule: 'contender.model_unknown', message: `contender "${c.id}" has no real model id yet`, suggestion: sug.length ? `did you mean ${fmt(sug)}? Otherwise find it with \`my-ai-leaderboard models search "<name>"\`` : 'set model to the models.dev id (provider/model), e.g. anthropic/claude-fable-5-2' });
+      return;
+    }
+    if (!index) return;
+    const found = lookup(index, c.model);
+    if (found.kind === 'listing') {
+      const reseller = c.model.split('/')[0];
+      const same = found.canonical.split('/')[0] === reseller;
+      issues.push(same
+        ? { severity: 'warning', file: 'ranking.yaml', path, rule: 'model.renamed', message: `models.dev lists "${c.model}" under the id "${found.canonical}" (${found.name})`, suggestion: `use model: ${found.canonical}` }
+        : { severity: 'error', file: 'ranking.yaml', path, rule: 'model.reseller_id', message: `"${c.model}" is ${reseller}'s listing of ${found.name}, not the model's own id`, suggestion: `use model: ${found.canonical} and provider: ${reseller}` });
+    } else if (found.kind === 'unknown') {
+      const sug = suggest(index, c.model);
+      issues.push({ severity: 'error', file: 'ranking.yaml', path, rule: 'model.unknown_id', message: `unknown model id "${c.model}" (not in models.dev as of ${index.fetched_at.slice(0, 10)})`, suggestion: sug.length ? `did you mean ${fmt(sug)}?` : 'search with `my-ai-leaderboard models search "<name>"`; if the model is too new for models.dev, run `models update`' });
+    }
+  });
+  return issues;
+}
 
 export interface ResolvedTest {
   id: string;
@@ -132,8 +174,8 @@ export function loadProject(dir: string): Project {
   });
   r.contenders.forEach((c, i) => {
     for (const pr of modelIdProblems(c.model)) issues.push({ severity: pr.severity, file: 'ranking.yaml', path: `contenders[${i}].model`, rule: pr.rule, message: pr.message, suggestion: pr.suggestion });
-    if (c.model.startsWith('unknown/')) issues.push({ severity: 'warning', file: 'ranking.yaml', path: `contenders[${i}].model`, rule: 'contender.model_unknown', message: `contender "${c.id}" has no real model id yet`, suggestion: 'set model to the models.dev id, e.g. anthropic/claude-fable-5-2' });
   });
+  issues.push(...modelIdentityIssues(r.contenders));
   if (r.page?.blocks && !r.page.blocks.includes('methodology')) {
     issues.push({ severity: 'error', file: 'ranking.yaml', path: 'page.blocks', rule: 'page.methodology_required', message: 'the methodology block cannot be removed', suggestion: 'add "methodology" to page.blocks' });
   }

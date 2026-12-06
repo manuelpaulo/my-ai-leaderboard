@@ -13,6 +13,7 @@ import { importFolder, recordAttempt } from './commands/record.ts';
 import { build } from './commands/build.ts';
 import { judge } from './commands/judge.ts';
 import { create, removeExamples, writeLock, schemaPath } from './commands/manage.ts';
+import { updateIndex, loadIndex, suggest, lookup, cachePath } from './models.ts';
 
 const HELP = `my-ai-leaderboard ${VERSION} — publish your own AI model ranking as a static site
 
@@ -28,6 +29,8 @@ Commands
   remove-examples         Delete the template's example contenders, runs and votes
   lock                    Pin the built-in plugins in ranking.lock
   schema <name>           Print a JSON Schema: ranking | run | judgment
+  models update           Download the models.dev list used to check model ids (cached locally)
+  models search <text>    Find a model id: models search "fable 5.2"
 
 Global options
   --dir <path>            Ranking folder (default: current folder)
@@ -80,6 +83,9 @@ const OPTIONS = {
   port: { type: 'string' },
   host: { type: 'string' },
   out: { type: 'string' },
+  'from-file': { type: 'string' },
+  url: { type: 'string' },
+  limit: { type: 'string' },
 } as const satisfies ParseArgsConfig['options'];
 
 type Values = ReturnType<typeof parseArgs<{ options: typeof OPTIONS; allowPositionals: true }>>['values'];
@@ -161,7 +167,7 @@ async function main(argv: string[]): Promise<number> {
       const ok = errors.length === 0;
       out(
         `${p.issues.length ? formatIssues(p.issues) + '\n\n' : ''}${ok ? '✓' : '✗'} ${dir}: ${errors.length} error(s), ${warnings.length} warning(s)${ok ? ` · ${p.runs.length} attempts, ${p.judgments.length} judgments` : ''}`,
-        { ok, errors: errors.length, warnings: warnings.length, issues: p.issues, summary: { tests: p.tests.map((t) => t.id), contenders: p.ranking?.contenders.map((c) => c.id) ?? [], runs: p.runs.length, judgments: p.judgments.length, example_data: p.isSample } },
+        { ok, errors: errors.length, warnings: warnings.length, issues: p.issues, models_list: (() => { const i = loadIndex(); return i ? { source: i.source, fetched_at: i.fetched_at } : null; })(), summary: { tests: p.tests.map((t) => t.id), contenders: p.ranking?.contenders.map((c) => c.id) ?? [], runs: p.runs.length, judgments: p.judgments.length, example_data: p.isSample } },
       );
       return ok ? EXIT.OK : EXIT.INVALID;
     }
@@ -222,6 +228,34 @@ async function main(argv: string[]): Promise<number> {
       const lock = writeLock(dir, dryRun);
       out(`${dryRun ? 'Would write' : 'Wrote'} ranking.lock (${Object.keys(lock.plugins).length} plugins).`, { ok: true, dry_run: dryRun, lock });
       return EXIT.OK;
+    }
+    case 'models': {
+      const sub = rest[0];
+      if (sub === 'update') {
+        const r = await updateIndex({ url: v.url, fromFile: v['from-file'] ? resolve(v['from-file']) : undefined, dryRun });
+        out(`${dryRun ? 'Would save' : 'Saved'} ${r.models} model ids and ${r.listings} provider listings (${r.source}, ${r.fetched_at.slice(0, 10)}) to ${r.file}`, { ok: true, dry_run: dryRun, ...r });
+        return EXIT.OK;
+      }
+      if (sub === 'search') {
+        const q = rest.slice(1).join(' ');
+        if (!q) throw new CliError(EXIT.USAGE, 'what are you looking for?', 'my-ai-leaderboard models search "fable 5.2"');
+        const index = loadIndex();
+        if (!index) throw new CliError(EXIT.IO, 'no local copy of the models.dev list', 'run `my-ai-leaderboard models update` first');
+        const found = lookup(index, q);
+        const exact = found.kind === 'identity';
+        const res = suggest(index, q, v.limit ? Math.max(1, Math.round(num(v.limit, 'limit')!)) : 8);
+        out(
+          `${exact ? `${q} is a model id.\n` : found.kind === 'listing' ? (found.canonical.split('/')[0] === q.split('/')[0] ? `models.dev's id for ${q} is ${found.canonical}: use model: ${found.canonical}.\n` : `${q} is ${q.split('/')[0]}'s listing of ${found.canonical}: use model: ${found.canonical}, provider: ${q.split('/')[0]}.\n`) : ''}${res.length ? res.map((x) => `  ${x.id}  ${x.name}`).join('\n') : 'no close match'}\n(models.dev list from ${index.fetched_at.slice(0, 10)})`,
+          { ok: true, query: q, known: exact, ...(found.kind === 'listing' ? { canonical: found.canonical } : {}), results: res, list: { source: index.source, fetched_at: index.fetched_at } },
+        );
+        return EXIT.OK;
+      }
+      if (sub === 'where' || sub === undefined) {
+        const index = loadIndex();
+        out(index ? `${cachePath()} (${index.source}, ${index.fetched_at.slice(0, 10)})` : `no list yet; \`models update\` will write ${cachePath()}`, { ok: true, file: cachePath(), list: index ? { source: index.source, fetched_at: index.fetched_at } : null });
+        return EXIT.OK;
+      }
+      throw new CliError(EXIT.USAGE, `unknown subcommand "models ${sub}"`, 'models update | models search <text>');
     }
     case 'schema': {
       const name = rest[0] ?? 'ranking';

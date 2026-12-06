@@ -9,6 +9,7 @@ import { computeResults, setupLabel, trustLevel, targetOf, type TestResult } fro
 import { CliError, EXIT } from '../errors.ts';
 import { GENERATOR } from '../version.ts';
 import { siteAsset } from '../assets.ts';
+import { loadIndex } from '../models.ts';
 
 const PALETTE = ['#16181D', '#2F6FEB', '#7B5CD6', '#12A150', '#B8860B', '#9A2A12', '#0E7490', '#BE185D', '#4D7C0F', '#6D28D9'];
 
@@ -193,6 +194,7 @@ export function rankingJson(p: Project, results: TestResult[], date: Date) {
     license: r.license,
     disclosures: r.disclosures,
     trust_level: trustLevel(p),
+    models_list: (() => { const i = loadIndex(); return i ? { source: i.source, fetched_at: i.fetched_at } : null; })(),
     contenders: r.contenders,
     criteria: r.criteria,
     judging: r.judging,
