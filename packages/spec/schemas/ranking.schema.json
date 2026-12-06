@@ -267,9 +267,30 @@
       },
       "additionalProperties": false
     },
+    "site": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "description": "Public URL of the published site, for link previews (og:image)",
+          "type": "string",
+          "format": "uri"
+        }
+      },
+      "additionalProperties": false
+    },
     "page": {
       "type": "object",
       "properties": {
+        "layout": {
+          "default": "auto",
+          "description": "auto: battle when there are exactly two contenders",
+          "type": "string",
+          "enum": [
+            "auto",
+            "leaderboard",
+            "battle"
+          ]
+        },
         "blocks": {
           "type": "array",
           "items": {

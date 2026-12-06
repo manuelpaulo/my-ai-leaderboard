@@ -16,7 +16,6 @@ export const CATEGORIES = [
   'svg', 'image', 'html-ui', '3d-webgl', 'browser-game', 'music', 'video', 'blender', 'writing', 'ground-truth',
 ] as const;
 /** Categories this release can import, validate and render. */
-export const SUPPORTED_CATEGORIES = ['svg'] as const;
 export const BLOCKS = ['leaderboard', 'highlight', 'gallery', 'compare', 'cost', 'methodology'] as const;
 
 export const INTERFACE_RE = /^(api|chat-app|agent:[a-z0-9][a-z0-9._-]*@[A-Za-z0-9._+-]+)$/;
@@ -105,21 +104,53 @@ export const Ranking = z
       })
       .strict()
       .optional(),
+    site: z
+      .object({ url: z.url().optional().describe('Public URL of the published site, for link previews (og:image)') })
+      .strict()
+      .optional(),
     page: z
-      .object({ blocks: z.array(z.enum(BLOCKS)).optional() })
+      .object({
+        layout: z.enum(['auto', 'leaderboard', 'battle']).default('auto').describe('auto: battle when there are exactly two contenders'),
+        blocks: z.array(z.enum(BLOCKS)).optional(),
+      })
       .strict()
       .optional(),
   })
   .strict();
 
-export const Artifact = z
+export const FILE_TYPES = ['svg', 'image', 'video'] as const;
+export const PLATFORMS = ['x', 'youtube', 'reddit', 'linkedin', 'github', 'claude', 'chatgpt', 'gemini', 'other'] as const;
+/** Platforms whose posts can be embedded (loaded only after a click). */
+export const EMBEDDABLE = ['x', 'youtube', 'reddit'] as const;
+
+const relPath = z.string().min(1).regex(/^(?!\/)(?!.*(^|\/)\.\.(\/|$))/, 'a relative path inside the attempt folder');
+
+export const FileArtifact = z
   .object({
-    path: z.string().min(1).describe('Relative to the attempt folder'),
+    type: z.enum(FILE_TYPES).describe('svg | image (png, jpg, webp, gif) | video (mp4, webm)'),
+    path: relPath.describe('Relative to the attempt folder'),
     sha256,
-    type: z.enum(['svg']),
+    alt: z.string().min(1).optional(),
+    poster: relPath.optional().describe('Video only: still image shown before playing'),
+  })
+  .strict();
+
+export const LinkArtifact = z
+  .object({
+    type: z.literal('link'),
+    url: z.url({ protocol: /^https$/ }).describe('Public post with the result: X, YouTube, Reddit, LinkedIn, GitHub, a shared chat…'),
+    platform: z.enum(PLATFORMS),
+    preview: z
+      .object({ path: relPath, sha256 })
+      .strict()
+      .optional()
+      .describe('Image of the result; required when the platform cannot be embedded'),
+    title: z.string().min(1).optional(),
     alt: z.string().min(1).optional(),
   })
   .strict();
+
+export const Artifact = z.discriminatedUnion('type', [FileArtifact, LinkArtifact]);
 
 export const Run = z
   .object({
@@ -176,4 +207,7 @@ export type ContenderT = z.infer<typeof Contender>;
 export type TestT = z.infer<typeof Test>;
 export type RunT = z.infer<typeof Run>;
 export type JudgmentT = z.infer<typeof Judgment>;
+export type ArtifactT = z.infer<typeof Artifact>;
+export type FileArtifactT = z.infer<typeof FileArtifact>;
+export type LinkArtifactT = z.infer<typeof LinkArtifact>;
 export type Status = (typeof STATUSES)[number];

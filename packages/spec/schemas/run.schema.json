@@ -47,34 +47,110 @@
     "artifacts": {
       "type": "array",
       "items": {
-        "type": "object",
-        "properties": {
-          "path": {
-            "type": "string",
-            "minLength": 1,
-            "description": "Relative to the attempt folder"
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "svg",
+                  "image",
+                  "video"
+                ],
+                "description": "svg | image (png, jpg, webp, gif) | video (mp4, webm)"
+              },
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^(?!\\/)(?!.*(^|\\/)\\.\\.(\\/|$))",
+                "description": "Relative to the attempt folder"
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "alt": {
+                "type": "string",
+                "minLength": 1
+              },
+              "poster": {
+                "description": "Video only: still image shown before playing",
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^(?!\\/)(?!.*(^|\\/)\\.\\.(\\/|$))"
+              }
+            },
+            "required": [
+              "type",
+              "path",
+              "sha256"
+            ],
+            "additionalProperties": false
           },
-          "sha256": {
-            "type": "string",
-            "pattern": "^[0-9a-f]{64}$"
-          },
-          "type": {
-            "type": "string",
-            "enum": [
-              "svg"
-            ]
-          },
-          "alt": {
-            "type": "string",
-            "minLength": 1
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "link"
+              },
+              "url": {
+                "type": "string",
+                "format": "uri",
+                "description": "Public post with the result: X, YouTube, Reddit, LinkedIn, GitHub, a shared chat…"
+              },
+              "platform": {
+                "type": "string",
+                "enum": [
+                  "x",
+                  "youtube",
+                  "reddit",
+                  "linkedin",
+                  "github",
+                  "claude",
+                  "chatgpt",
+                  "gemini",
+                  "other"
+                ]
+              },
+              "preview": {
+                "description": "Image of the result; required when the platform cannot be embedded",
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^(?!\\/)(?!.*(^|\\/)\\.\\.(\\/|$))"
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                },
+                "required": [
+                  "path",
+                  "sha256"
+                ],
+                "additionalProperties": false
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "alt": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "type",
+              "url",
+              "platform"
+            ],
+            "additionalProperties": false
           }
-        },
-        "required": [
-          "path",
-          "sha256",
-          "type"
-        ],
-        "additionalProperties": false
+        ]
       }
     },
     "usage": {
