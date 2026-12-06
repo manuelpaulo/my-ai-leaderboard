@@ -1,6 +1,6 @@
 # my-ai-leaderboard
 
-> Open-source CLI that turns personal AI "vibe tests" (SVG pelicans, …) into a ranking judged blind and a static site, in the open ranking/0.1 format. Everything works non-interactively for agents.
+> Open-source CLI that turns personal AI "vibe tests" (SVG pelicans, images, videos, posts on X and YouTube; leaderboards or two-model battles) into a ranking judged blind and a static site, in the open ranking/0.1 format. Everything works non-interactively for agents.
 
 - [README](https://github.com/manuelpaulo/my-ai-leaderboard/blob/main/README.md): quick start, commands, exit codes, format
 - [AGENTS.md for a ranking](https://github.com/manuelpaulo/my-ai-leaderboard/blob/main/examples/pelican/AGENTS.md): exact commands and rules for agents working inside a ranking folder

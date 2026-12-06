@@ -1,6 +1,6 @@
 # my-ai-leaderboard
 
-**Publish your own AI model ranking (SVG pelicans, and soon Three.js scenes, music and games), judged blind, as a static site in an open format.**
+**Publish your own AI model ranking or old-vs-new battle (SVG pelicans, images, videos, posts on X and YouTube), judged blind, as a static site in an open format.**
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/page-dark.png">
@@ -30,10 +30,25 @@ npx my-ai-leaderboard build
 ```
 
 1. **Create** the ranking from a template.
-2. **Import** your results: one file per model (`fable.svg`, `sol.svg`…). Each becomes an attempt in `runs/<test>/<contender>/<n>/` with a `run.json` (status, SHA-256 of the artifact, time, cost). An optional `fable.json` next to it adds time, cost or a link to the conversation; a `.json` without an SVG records a failure.
+2. **Import** your results: one file per model (`fable.svg`, `sol.png`, `luna.mp4`…). Each becomes an attempt in `runs/<test>/<contender>/<n>/` with a `run.json` (status, SHA-256 of the artifact, time, cost). An optional `fable.json` next to it adds time, cost or a link to the conversation; a `.json` without a file records a failure.
 3. **Judge blind:** two pictures with no names, random sides, about 10% of the pairs come back with the sides swapped. Keys ← A, ↓ tie, → B. Every vote goes to `judgments.jsonl`; names are revealed at the end.
 4. **Validate and build:** `validate` checks everything against the `ranking/0.1` schema and explains how to fix each error; `build` fails on invalid data.
-5. **Publish:** push to GitHub. The included workflow builds and deploys to GitHub Pages (one-time setup: Settings → Pages → Source: **GitHub Actions**).
+5. **Publish:** push to GitHub. The included workflow builds and deploys to GitHub Pages (one-time setup: Settings → Pages → Source: **GitHub Actions**), with an `og.png` preview picture for links shared on X, Bluesky or Slack.
+
+### What a result can be
+
+| Result | How | On the page |
+| --- | --- | --- |
+| SVG, PNG, JPEG, WebP, GIF | `--file pelican.svg` | `<img>` (SVG never inline) |
+| MP4, WebM (under 100 MB) | `--file clip.mp4 [--image poster.jpg]` | Video; in comparisons both videos start together |
+| Post on X, YouTube, Reddit | `--url https://x.com/…/status/…` | Preview + "▶ Show the post": nothing loads from the platform before the click |
+| Post on LinkedIn, GitHub, a shared chat | `--url … --image result.png` | The image, plus a link to the post |
+
+Links are never in the blind comparator (a post shows who made it). Keep the original file when you have it: a post can be edited or deleted.
+
+### Battles: old vs new
+
+Many tests compare just two models, often a new version against the previous one. With exactly two contenders the page becomes a **battle**: the score in tests won, each test side by side with its winner, an interval for the share of tests won and a warning when the lead could be chance. Start from `npx create-my-ai-leaderboard my-battle --template battle`. Votes can be blind (`judge`) or, when you already know which is which, with names visible (`judge --open`, saved as not blind and labelled on the page).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/compare-dark.png">
@@ -62,12 +77,12 @@ Every command works without prompts: `--yes` / `--no-input`, `--json` output, `-
 
 | Command | Does |
 | --- | --- |
-| `create <dir> --template pelican` | New ranking folder |
-| `import <folder> [--add-contenders --interface …]` | One file per contender → attempts (idempotent) |
-| `record --test … --contender … [--file x.svg \| --status failed]` | One attempt |
-| `judge [--judge human:x/@you]` | Local blind comparator (people only) |
+| `create <dir> --template pelican\|battle` | New ranking folder (leaderboard or two-model battle) |
+| `import <folder> [--test …] [--add-contenders --interface …]` | One result per contender → attempts (idempotent) |
+| `record --test … --contender … [--file x.png \| --url https://… \| --status failed] [--image …]` | One attempt |
+| `judge [--judge human:x/@you] [--test …] [--open]` | Local comparator, blind by default (people only) |
 | `validate [dir] [--json]` | Check everything |
-| `build [dir] [--out dist]` | Static site + `ranking.json` |
+| `build [dir] [--out dist] [--site-url …] [--no-og]` | Static site + `ranking.json` + `og.png` (needs Chrome/Chromium; set `CHROME_PATH`) |
 | `remove-examples --yes` | Drop the template's example data |
 | `lock` | Pin plugin versions in `ranking.lock` |
 | `schema ranking\|run\|judgment` | Print a JSON Schema |
@@ -100,8 +115,8 @@ A contender is a model id ([models.dev](https://github.com/anomalyco/models.dev)
 | [`packages/cli`](packages/cli) | `my-ai-leaderboard` on npm: one file, no runtime dependencies |
 | [`packages/create`](packages/create) | `create-my-ai-leaderboard` |
 | [`packages/site`](packages/site) | Page renderer (Gallery theme), comparator script, styles |
-| [`packages/plugins/*`](packages/plugins) | `importer-folder`, `validator-svg`, `renderer-svg`, `judge-blind` |
-| [`examples/pelican`](examples/pelican) | The template and the example ranking |
+| [`packages/plugins/*`](packages/plugins) | `importer-folder`, `validator-svg`, `validator-media`, `renderer-svg`, `renderer-media`, `judge-blind` |
+| [`examples/pelican`](examples/pelican), [`examples/battle`](examples/battle) | The templates and their example data |
 
 ```sh
 corepack pnpm install
