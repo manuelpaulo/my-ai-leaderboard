@@ -1,0 +1,1 @@
+{ "name": "importer-folder", "version": "0.1.0", "type": "importer", "media": ["svg"], "measures": [], "runtime": "node", "needs": { "network": false, "browser": false } }

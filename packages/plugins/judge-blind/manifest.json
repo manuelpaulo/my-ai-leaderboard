@@ -1,0 +1,1 @@
+{ "name": "judge-blind", "version": "0.1.0", "type": "judge", "media": ["svg"], "measures": ["canon/overall.preference"], "runtime": "node", "needs": { "network": false, "browser": true } }

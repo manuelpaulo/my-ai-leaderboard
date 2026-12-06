@@ -1,0 +1,1 @@
+{ "name": "renderer-svg", "version": "0.1.0", "type": "renderer", "media": ["svg"], "measures": [], "runtime": "node", "needs": { "network": false, "browser": false } }
