@@ -1,0 +1,4 @@
+{
+  "$comment": "Model id redirects: alias -> canonical models.dev id (the maker's own provider entry). Reversible: to undo a merge, delete the entry; data is never rewritten automatically, validate only warns. Effort words go in settings and dates in snapshot, so they never need an alias. Add entries by pull request with a reason.",
+  "aliases": {}
+}
