@@ -2,7 +2,7 @@
 
 Open-source framework that lets anyone publish their own AI model ranking (the "vibe tests" people post on X: SVG pelicans, Three.js scenes, music, games) as a static site, in an open format that an aggregator can compare across rankings.
 
-The full design is in `docs/SPEC.md` (Portuguese); the ranking page spec is `docs/PAGE-SPEC.md` and its mockup (Design canvas export) is in `docs/mockup/`. Read it before any non-trivial change. This file holds the decisions that are fixed.
+The full design is in `docs/SPEC.md` (Portuguese); the ranking page spec is `docs/PAGE-SPEC.md` and its mockup (Design canvas export) is in `docs/mockup/`. First session: start with `docs/KICKOFF.md` (Portuguese). Read it before any non-trivial change. This file holds the decisions that are fixed.
 
 ## Names and scope
 
