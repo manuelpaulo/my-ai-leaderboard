@@ -154,3 +154,64 @@ test('model ids are checked against models.dev when the list is available', () =
   assert.equal(s.json().results[0].id, 'anthropic/claude-fable-5-2');
   writeFileSync(file, orig);
 });
+
+const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(20), Buffer.from('IEND'), Buffer.alloc(4)]);
+const MP4 = Buffer.concat([Buffer.from('\0\0\0\x20ftypisom'), Buffer.alloc(64)]);
+
+test('images, videos and links to posts; two contenders make a battle page', () => {
+  const d = join(tmp, 'battle');
+  assert.equal(run(['create', d, '--template', 'battle', '--yes', '--json', '--author-x', 'someone']).code, 0);
+  let v = run(['validate', '--json'], d);
+  assert.equal(v.code, 0, v.out);
+  let b = run(['build', '--json', '--no-og'], d);
+  assert.equal(b.code, 0, b.out);
+  assert.equal(b.json().layout, 'battle');
+  let html = readFileSync(join(d, 'dist/index.html'), 'utf8');
+  assert.match(html, /Model 2 won 3 of 4 tests/);
+  assert.match(html, /could be chance/);
+  assert.match(html, /<video[^>]+poster=/);
+  assert.ok(existsSync(join(d, 'dist/runs/bouncing-ball/new/1/poster.jpg')));
+
+  assert.equal(run(['remove-examples', '--yes', '--json'], d).code, 0);
+  writeFileSync(join(d, 'shot.png'), PNG);
+  writeFileSync(join(d, 'clip.mp4'), MP4);
+  const rec = (args: string[]) => run(['record', '--test', 'fox-skateboard', '--offline', '--json', ...args], d);
+  // Contenders were removed with the examples: add two back.
+  const yaml = readFileSync(join(d, 'ranking.yaml'), 'utf8').replace(/contenders: \[\]/, 'contenders:\n  - { id: old, model: example/one, interface: chat-app }\n  - { id: new, model: example/two, interface: chat-app }');
+  writeFileSync(join(d, 'ranking.yaml'), yaml);
+  let r = rec(['--contender', 'old', '--file', 'shot.png']);
+  assert.equal(r.code, 0, r.out + r.err);
+  assert.equal(r.json().type, 'image');
+  r = rec(['--contender', 'new', '--url', 'https://www.linkedin.com/posts/someone_1']);
+  assert.equal(r.code, 2, 'LinkedIn cannot be embedded: an image is required');
+  r = rec(['--contender', 'new', '--url', 'https://x.com/someone/status/123']);
+  assert.equal(r.code, 0, r.out + r.err);
+  assert.equal(r.json().type, 'link');
+  assert.equal(rec(['--contender', 'new', '--url', 'https://x.com/someone/status/123']).json().action, 'skipped');
+  r = run(['record', '--test', 'bouncing-ball', '--contender', 'old', '--file', 'clip.mp4', '--image', 'shot.png', '--json'], d);
+  assert.equal(r.code, 0, r.out + r.err);
+  assert.equal(r.json().type, 'video');
+  const runJson = JSON.parse(readFileSync(join(d, 'runs/bouncing-ball/old/1/run.json'), 'utf8'));
+  assert.equal(runJson.artifacts[0].poster, 'poster.png');
+
+  // A link whose platform does not match its URL is a fixable error.
+  const lf = join(d, 'runs/fox-skateboard/new/1/run.json');
+  const lr = JSON.parse(readFileSync(lf, 'utf8'));
+  lr.artifacts[0].platform = 'youtube';
+  writeFileSync(lf, JSON.stringify(lr));
+  v = run(['validate', '--json'], d);
+  assert.equal(v.code, 1);
+  assert.ok(v.json().issues.some((i: { rule: string; suggestion?: string }) => i.rule === 'artifact.platform_mismatch' && /platform: x/.test(i.suggestion ?? '')));
+  lr.artifacts[0].platform = 'x';
+  writeFileSync(lf, JSON.stringify(lr));
+
+  b = run(['build', '--json', '--no-og', '--site-url', 'https://someone.github.io/battle'], d);
+  assert.equal(b.code, 0, b.out);
+  html = readFileSync(join(d, 'dist/index.html'), 'utf8');
+  assert.match(html, /property="og:image" content="https:\/\/someone\.github\.io\/battle\/og\.png"/);
+  assert.match(html, /class="embed-play" data-embed="https:\/\/platform\.twitter\.com\/embed\/Tweet\.html\?dnt=true&amp;id=123"/);
+  assert.doesNotMatch(html, /<iframe/);
+  // The link is shown, but never offered in the blind comparator.
+  const data = JSON.parse(/<script type="application\/json" id="mal-data">(.*?)<\/script>/s.exec(html)![1]!);
+  assert.equal(data.battle.length, 0);
+});
