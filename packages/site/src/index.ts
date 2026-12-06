@@ -21,7 +21,7 @@ export function renderMedia(m: MediaModel, o: { eager?: boolean; side?: number }
   const side = o.side !== undefined ? ` data-side="${o.side}"` : '';
   if (m.kind === 'image') return renderSvg({ src: m.src, alt: m.alt, eager: o.eager }).replace('<img ', `<img${side} `);
   if (m.kind === 'video') return renderVideo({ src: m.src, poster: m.poster, alt: m.alt }).replace('<video ', `<video${side} `);
-  return renderLink({ url: m.url, platform: m.platform, preview: m.preview, alt: m.alt, title: m.title });
+  return renderLink({ url: m.url, platform: m.platform, preview: m.preview, alt: m.alt, title: m.title, playable: m.playable });
 }
 
 function head(o: { title: string; description: string; accent: string; accentInk: string; css: string; assetBase: string; ogImage?: string; siteUrl?: string }): string {

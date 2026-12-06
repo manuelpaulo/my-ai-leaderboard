@@ -23,6 +23,8 @@ export interface RecordInput {
   /** Image: poster of a video, or preview of a link. */
   image?: string;
   title?: string;
+  /** The URL runs the result itself (a game or app to try). */
+  playable?: boolean;
   status?: string;
   note?: string;
   latency_s?: number;
@@ -116,10 +118,11 @@ export async function recordAttempt(p: Project, input: RecordInput, dryRun: bool
         toCopy.push({ buf, as: preview.path });
       } else warnings.push('could not fetch the YouTube thumbnail; the page will show a plain card until clicked');
     }
+    if (!preview && input.playable) throw new CliError(EXIT.USAGE, 'a playable result needs an image of it', 'add --image <screenshot.png>');
     if (!preview && !(EMBEDDABLE as readonly string[]).includes(platform)) {
       throw new CliError(EXIT.USAGE, `${PLATFORM_LABEL[platform]} posts cannot be embedded, so an image of the result is required`, 'add --image <screenshot.png> (in a folder: put model-x.png next to model-x.json)');
     }
-    artifact = { type: 'link', url: input.url, platform, ...(preview ? { preview } : {}), ...(input.title ? { title: input.title } : {}), ...(input.alt ? { alt: input.alt } : {}) };
+    artifact = { type: 'link', url: input.url, platform, ...(preview ? { preview } : {}), ...(input.title ? { title: input.title } : {}), ...(input.alt ? { alt: input.alt } : {}), ...(input.playable ? { playable: true } : {}) };
     status = (input.status as Status | undefined) ?? 'ok';
   } else if (input.file) {
     if (!existsSync(input.file)) throw new CliError(EXIT.IO, `file not found: ${input.file}`);
@@ -279,6 +282,7 @@ export async function importFolder(dir: string, folder: string, o: ImportOptions
         url: sc.url,
         image,
         title: sc.title,
+        playable: sc.playable,
         status: sc.status,
         note: sc.note,
         latency_s: sc.latency_s,

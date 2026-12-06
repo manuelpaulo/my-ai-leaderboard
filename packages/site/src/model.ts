@@ -5,7 +5,7 @@
 export type MediaModel =
   | { kind: 'image'; src: string; alt: string }
   | { kind: 'video'; src: string; poster?: string; alt: string }
-  | { kind: 'link'; url: string; platform: string; preview?: string; alt: string; title?: string };
+  | { kind: 'link'; url: string; platform: string; preview?: string; alt: string; title?: string; playable?: boolean };
 
 export interface CompareItem {
   /** "<contender>#<attempt>" */

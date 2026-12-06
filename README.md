@@ -43,6 +43,7 @@ npx my-ai-leaderboard build
 | MP4, WebM (under 100 MB) | `--file clip.mp4 [--image poster.jpg]` | Video; in comparisons both videos start together |
 | Post on X, YouTube, Reddit | `--url https://x.com/…/status/…` | Preview + "▶ Show the post": nothing loads from the platform before the click |
 | Post on LinkedIn, GitHub, a shared chat | `--url … --image result.png` | The image, plus a link to the post |
+| A game or app people can try, at its own URL | `--url https://you.github.io/snake/ --playable --image shot.png` | The image and a "▶ Play" button that opens it in a new tab; never embedded |
 
 Links are never in the blind comparator (a post shows who made it). Keep the original file when you have it: a post can be edited or deleted.
 

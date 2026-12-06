@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
   <title>Pelican riding a bicycle</title>
-  <rect width="400" height="300" fill="#EAF4FB"/>
-  <ellipse cx="200" cy="268" rx="170" ry="10" fill="#D6E4EE"/>
-  <g fill="none" stroke="#D93B1F" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+  <rect width="400" height="300" fill="#FFF6EA"/>
+  <ellipse cx="200" cy="268" rx="170" ry="10" fill="#F1E3CF"/>
+  <g fill="none" stroke="#0C8599" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
     <circle cx="105" cy="215" r="52"/>
     <circle cx="295" cy="215" r="52"/>
     <path d="M105 215 L170 145 L262 145 L295 215 M170 145 L198 215 L105 215 M198 215 L262 145 M262 145 L270 112 M252 112 h34"/>

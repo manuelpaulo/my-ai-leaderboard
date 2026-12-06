@@ -147,6 +147,10 @@ export const LinkArtifact = z
       .describe('Image of the result; required when the platform cannot be embedded'),
     title: z.string().min(1).optional(),
     alt: z.string().min(1).optional(),
+    playable: z
+      .boolean()
+      .optional()
+      .describe('The URL is the result itself, running (a game or an app people can try), not a post about it. Needs a preview image; never embedded, always opened in a new tab'),
   })
   .strict();
 

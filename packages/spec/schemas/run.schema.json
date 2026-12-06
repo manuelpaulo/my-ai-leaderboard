@@ -141,6 +141,10 @@
               "alt": {
                 "type": "string",
                 "minLength": 1
+              },
+              "playable": {
+                "description": "The URL is the result itself, running (a game or an app people can try), not a post about it. Needs a preview image; never embedded, always opened in a new tab",
+                "type": "boolean"
               }
             },
             "required": [

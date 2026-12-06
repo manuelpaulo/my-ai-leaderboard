@@ -81,7 +81,21 @@ export function embedUrl(platform: string, url: string): string | null {
 }
 
 /** Click-to-load card. The client script turns [data-embed] into an iframe on click. */
-export function renderLink(o: { url: string; platform: string; preview?: string; alt: string; title?: string; className?: string }): string {
+/** Host name shown on a "Play" button, so visitors know where they are going. */
+function hostOf(url: string): string {
+  try {
+    return new URL(url).host.replace(/^www\./, '');
+  } catch {
+    return 'the web';
+  }
+}
+
+export function renderLink(o: { url: string; platform: string; preview?: string; alt: string; title?: string; className?: string; playable?: boolean }): string {
+  if (o.playable) {
+    // A running game or app: never embedded here (it is someone else's code); a preview and a button that opens it.
+    const img = o.preview ? `<img src="${esc(o.preview)}" alt="${esc(o.alt)}" loading="lazy" decoding="async">` : `<span class="link-ph">${esc(o.title ?? 'Playable result')}</span>`;
+    return `<div class="link-card play-card${o.className ? ` ${esc(o.className)}` : ''}">${img}<a class="play-open" href="${esc(o.url)}" rel="noopener nofollow" target="_blank">▶ Play<span class="sr-only"> ${esc(o.title ?? o.alt)}</span></a><span class="play-host">Opens ${esc(hostOf(o.url))} in a new tab</span></div>`;
+  }
   const label = PLATFORM_LABEL[o.platform] ?? 'the web';
   const embed = embedUrl(o.platform, o.url);
   const what = o.platform === 'youtube' ? 'video' : 'post';

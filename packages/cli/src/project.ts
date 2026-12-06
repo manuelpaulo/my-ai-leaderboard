@@ -238,6 +238,8 @@ export function loadProject(dir: string): Project {
         if (a.preview) {
           const buf = checkFile(a.preview.path, a.preview.sha256, `${at}.preview.path`, 'preview image');
           if (buf && checkMedia(buf).type !== 'image') issues.push({ severity: 'error', file: rel, path: `${at}.preview.path`, rule: 'artifact.preview_not_image', message: `preview "${a.preview.path}" is not a PNG, JPEG, WebP or GIF image` });
+        } else if (a.playable) {
+          issues.push({ severity: 'error', file: rel, path: `${at}.preview`, rule: 'artifact.preview_required', message: 'a playable result needs an image of it, shown until the visitor opens it', suggestion: 'save a screenshot next to run.json and set preview: { path, sha256 } (or re-record with --image)' });
         } else if (!embeddable) {
           issues.push({ severity: 'error', file: rel, path: `${at}.preview`, rule: 'artifact.preview_required', message: `${a.platform} posts cannot be embedded, so an image of the result is required`, suggestion: 'save a screenshot next to run.json and set preview: { path, sha256 } (or re-record with --image)' });
         }

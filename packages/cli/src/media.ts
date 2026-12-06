@@ -20,7 +20,7 @@ export function mediaOf(run: RunT, alt: string, base = ''): MediaModel | undefin
   if (!a) return undefined;
   const url = (p: string) => base + artifactUrl(run, p);
   const text = a.alt ?? alt;
-  if (a.type === 'link') return { kind: 'link', url: a.url, platform: a.platform, ...(a.preview ? { preview: url(a.preview.path) } : {}), alt: text, ...(a.title ? { title: a.title } : {}) };
+  if (a.type === 'link') return { kind: 'link', url: a.url, platform: a.platform, ...(a.preview ? { preview: url(a.preview.path) } : {}), alt: text, ...(a.title ? { title: a.title } : {}), ...(a.playable ? { playable: true } : {}) };
   if (a.type === 'video') return { kind: 'video', src: url(a.path), ...(a.poster ? { poster: url(a.poster) } : {}), alt: text };
   return { kind: 'image', src: url(a.path), alt: text };
 }

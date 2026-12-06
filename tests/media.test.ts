@@ -38,6 +38,13 @@ test('links: platforms and click-to-load embed URLs', () => {
   assert.match(html, /alt="a &quot;pelican&quot;"/);
 });
 
+test('playable links open in a new tab and are never embedded', () => {
+  const html = renderLink({ url: 'https://someone.github.io/snake/', platform: 'other', preview: 'p.png', alt: 'Snake', playable: true });
+  assert.match(html, /class="play-open" href="https:\/\/someone\.github\.io\/snake\/" rel="noopener nofollow" target="_blank">▶ Play/);
+  assert.match(html, /Opens someone\.github\.io in a new tab/);
+  assert.doesNotMatch(html, /<iframe|data-embed/);
+});
+
 test('battle statistics', () => {
   const [lo, hi] = wilson(3, 4);
   assert.ok(lo > 0.25 && lo < 0.35 && hi > 0.9 && hi <= 1);

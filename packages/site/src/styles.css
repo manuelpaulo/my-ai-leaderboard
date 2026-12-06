@@ -158,6 +158,9 @@ h1,h2,h3{font-family:var(--display);margin:0}
 .link-ph{font-weight:600;font-size:14px;text-align:center;color:#3A3F4A;padding:12px}
 .embed-play{min-height:44px;padding:0 16px;border-radius:999px;border:0;background:#16181D;color:#FFFFFF;font-weight:600;font-size:14px}
 .link-open{font-size:13px;font-weight:600;color:#16181D}
+.play-open{min-height:44px;display:inline-flex;align-items:center;padding:0 22px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:15px;text-decoration:none}
+.play-open:hover{filter:brightness(1.08)}
+.play-host{font-size:12px;color:#4B5160}
 .link-card iframe{width:100%;flex:1;min-height:360px;border:0;border-radius:10px;background:#FFFFFF}
 .thumb-link{aspect-ratio:auto;min-height:220px}
 .kv-group{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding-top:10px}

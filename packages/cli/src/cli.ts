@@ -26,6 +26,7 @@ Commands
   record                  Record one attempt: --test --contender and one of
                             --file result.svg|png|jpg|webp|gif|mp4|webm [--image poster.jpg]
                             --url https://x.com/…/status/… [--image preview.png]
+                            --url https://you.github.io/snake/ --playable --image shot.png
                             --status failed|refused|timeout|invalid|truncated [--note …]
   judge                   Blind comparator on localhost; votes go to judgments.jsonl (people only)
                             [--test id] (default: all tests) [--open: names shown, saved as not blind]
@@ -96,6 +97,7 @@ const OPTIONS = {
   image: { type: 'string' },
   'post-title': { type: 'string' },
   offline: { type: 'boolean' },
+  playable: { type: 'boolean' },
   'site-url': { type: 'string' },
   'no-og': { type: 'boolean' },
   'no-video': { type: 'boolean' },
@@ -171,7 +173,7 @@ async function main(argv: string[]): Promise<number> {
       if (!v.test || !v.contender) throw new CliError(EXIT.USAGE, 'record needs --test and --contender', 'my-ai-leaderboard record --test pelican-bicycle --contender model-a --file model-a.svg');
       const p = loadProject(dir);
       const usage = v['cost-usd'] || v['output-tokens'] ? { ...(v['cost-usd'] ? { cost_usd: num(v['cost-usd'], 'cost-usd') } : {}), ...(v['output-tokens'] ? { output_tokens: Math.round(num(v['output-tokens'], 'output-tokens')!) } : {}) } : undefined;
-      const r = await recordAttempt(p, { test: v.test, contender: v.contender, file: v.file ? resolve(v.file) : undefined, url: v.url, image: v.image ? resolve(v.image) : undefined, title: v['post-title'], network: !v.offline, status: v.status, note: v.note, latency_s: num(v['latency-s'], 'latency-s'), started_at: v['started-at'], transcript_url: v['transcript-url'], alt: v.alt, usage, recordedBy: v['recorded-by'] }, dryRun);
+      const r = await recordAttempt(p, { test: v.test, contender: v.contender, file: v.file ? resolve(v.file) : undefined, url: v.url, image: v.image ? resolve(v.image) : undefined, title: v['post-title'], playable: v.playable, network: !v.offline, status: v.status, note: v.note, latency_s: num(v['latency-s'], 'latency-s'), started_at: v['started-at'], transcript_url: v['transcript-url'], alt: v.alt, usage, recordedBy: v['recorded-by'] }, dryRun);
       out(`${r.action === 'created' ? (dryRun ? 'Would record' : 'Recorded') : 'Already recorded'} ${r.contender} #${r.attempt} (${r.status}) → ${r.path}`, { ok: true, dry_run: dryRun, ...r });
       return EXIT.OK;
     }

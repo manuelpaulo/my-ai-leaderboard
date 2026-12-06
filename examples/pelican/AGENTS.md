@@ -49,7 +49,7 @@ npx my-ai-leaderboard models search "fable 5.2" --json
 
 Model ids are the maker's models.dev id (`anthropic/claude-fable-5-2`), never a reseller's listing (`azure/claude-fable-5-2`: put `azure` in `provider`). Effort goes in `settings.effort`, a date in `snapshot`. `latest`, `auto` and routers are rejected. With the list cached, `validate` fails on unknown ids and suggests the closest ones.
 
-Results: SVG, PNG, JPEG, WebP, GIF, MP4, WebM (under 100 MB each), or links to public posts. Links to LinkedIn, GitHub and shared chats need `--image`; links are never in the blind comparator, so keep the original file when you have it. With exactly two contenders the page becomes a battle (`page.layout` in `ranking.yaml`).
+Results: SVG, PNG, JPEG, WebP, GIF, MP4, WebM (under 100 MB each), or links to public posts. Links to LinkedIn, GitHub and shared chats need `--image`; a game or app people can try at its own URL is `--url … --playable --image shot.png` (opened in a new tab, never embedded); links are never in the blind comparator, so keep the original file when you have it. With exactly two contenders the page becomes a battle (`page.layout` in `ranking.yaml`).
 
 `validate --json` returns `{ ok, issues: [{ severity, file, path, rule, message, suggestion }] }`. Fix every `error`; `warning`s are allowed.
 

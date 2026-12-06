@@ -15,7 +15,7 @@ const PELICAN = 'b60df10b578f3008ff256ad7120b43e295aa9f43ca3daa9031aacd8aa706db6
 type Art = { file: string; type: 'svg' | 'video'; poster?: string; alt: string };
 const runs: Array<{ test: string; contender: string; prompt: string; art?: Art; latency_s: number; status?: string; note?: string }> = [
   { test: 'pelican-bicycle', contender: 'old', prompt: PELICAN, latency_s: 22, art: { file: 'pelican.svg', type: 'svg', alt: 'A beige pelican on a tilted green bicycle with a smaller back wheel.' } },
-  { test: 'pelican-bicycle', contender: 'new', prompt: PELICAN, latency_s: 38, art: { file: 'pelican.svg', type: 'svg', alt: 'A white pelican with a big orange beak and pouch pedals a red bicycle, feet on the pedals.' } },
+  { test: 'pelican-bicycle', contender: 'new', prompt: PELICAN, latency_s: 38, art: { file: 'pelican.svg', type: 'svg', alt: 'A white pelican with a big orange beak and pouch pedals a teal bicycle, feet on the pedals.' } },
   { test: 'fox-skateboard', contender: 'old', prompt: promptSha('prompts/fox-skateboard.md'), latency_s: 15, art: { file: 'fox.svg', type: 'svg', alt: 'An orange oval fox floats above a brown board with two wheels.' } },
   { test: 'fox-skateboard', contender: 'new', prompt: promptSha('prompts/fox-skateboard.md'), latency_s: 31, art: { file: 'fox.svg', type: 'svg', alt: 'An orange fox with a white belly and bushy tail stands on a blue skateboard, paws on the deck.' } },
   { test: 'bouncing-ball', contender: 'old', prompt: promptSha('prompts/bouncing-ball.md'), latency_s: 64, art: { file: 'ball.mp4', type: 'video', poster: 'poster.jpg', alt: 'An orange square slides left and right at one height, never touching the floor.' } },

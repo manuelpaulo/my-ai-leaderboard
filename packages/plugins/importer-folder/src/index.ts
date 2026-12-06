@@ -4,7 +4,7 @@
 //     model-a.svg          -> contender "model-a", artifact (svg, png, jpg,
 //                             webp, gif, mp4, webm)
 //     model-a.json         -> optional sidecar: latency_s, usage, started_at,
-//                             transcript_url, alt, note, status, url, title
+//                             transcript_url, alt, note, status, url, title, playable
 //     model-b.mp4 + model-b.jpg   -> video with its poster image
 //     model-c.json {"url": "https://x.com/…/status/…"} (+ model-c.png)
 //                          -> link to a public post (+ its preview image)
@@ -26,6 +26,8 @@ export interface Sidecar {
   /** Link to a public post with the result (X, YouTube, Reddit, …). */
   url?: string;
   title?: string;
+  /** The url runs the result itself (a game or app to try). */
+  playable?: boolean;
 }
 
 export interface FolderEntry {

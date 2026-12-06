@@ -188,6 +188,11 @@ test('images, videos and links to posts; two contenders make a battle page', () 
   assert.equal(r.code, 0, r.out + r.err);
   assert.equal(r.json().type, 'link');
   assert.equal(rec(['--contender', 'new', '--url', 'https://x.com/someone/status/123']).json().action, 'skipped');
+  // A playable result: a running game at a URL, opened in a new tab, never embedded.
+  assert.equal(run(['record', '--test', 'lighthouse', '--contender', 'old', '--url', 'https://someone.github.io/game/', '--playable', '--offline', '--json'], d).code, 2, 'a playable result needs an image');
+  r = run(['record', '--test', 'lighthouse', '--contender', 'old', '--url', 'https://someone.github.io/game/', '--playable', '--image', 'shot.png', '--offline', '--json'], d);
+  assert.equal(r.code, 0, r.out + r.err);
+  assert.equal(JSON.parse(readFileSync(join(d, 'runs/lighthouse/old/1/run.json'), 'utf8')).artifacts[0].playable, true);
   r = run(['record', '--test', 'bouncing-ball', '--contender', 'old', '--file', 'clip.mp4', '--image', 'shot.png', '--json'], d);
   assert.equal(r.code, 0, r.out + r.err);
   assert.equal(r.json().type, 'video');
