@@ -88,7 +88,7 @@ export const Ranking = z
         notes: z.string().optional(),
       })
       .strict(),
-    contenders: z.array(Contender).min(1),
+    contenders: z.array(Contender),
     tests: z.array(Test).min(1),
     criteria: z.array(Criterion).min(1),
     judging: z

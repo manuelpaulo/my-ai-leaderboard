@@ -56,3 +56,30 @@ export const REGISTRY_CRITERIA: RegistryCriterion[] = [
 ];
 
 export const REGISTRY_CRITERION_IDS = new Set(REGISTRY_CRITERIA.map((c) => c.id));
+
+// Model identity rules (see docs/LESSONS-FROM-SCORES.md).
+
+/** Pointers, routers and selectors: you cannot know which model answered. */
+export const POINTER_RE = /(\blatest\b(?![-_. ]?(19|20)\d{2}))|\b(router|auto|pareto|fallback)\b/i;
+/** Agent harnesses belong in `interface`, not in the model id. */
+export const HARNESS_RE = /\b(codex|claude[-_ ]code|cursor|aider|cline|copilot)\b|\(.*\)/i;
+/** Effort words usually belong in `settings.effort`. Pro/Max/Ultra stay: makers use them in product names. */
+export const EFFORT_RE = /[-_ ](minimal|low|medium|high|xhigh|thinking|reasoning)$/i;
+
+export interface IdentityProblem {
+  severity: 'error' | 'warning';
+  rule: string;
+  message: string;
+  suggestion: string;
+}
+
+export function modelIdProblems(model: string): IdentityProblem[] {
+  if (model.startsWith('human:')) return [];
+  const name = model.split('/').slice(1).join('/');
+  const out: IdentityProblem[] = [];
+  if (POINTER_RE.test(name)) out.push({ severity: 'error', rule: 'model.pointer', message: `"${model}" is a pointer or router, not a model: you cannot know which model answered`, suggestion: 'use the dated model id the provider resolved to (put the date in "snapshot")' });
+  if (HARNESS_RE.test(name)) out.push({ severity: 'error', rule: 'model.harness_in_id', message: `"${model}" names a tool or harness inside the model id`, suggestion: 'keep the base model id here and set interface: agent:<name>@<version>' });
+  const effort = EFFORT_RE.exec(name);
+  if (effort) out.push({ severity: 'warning', rule: 'model.effort_in_id', message: `"${model}" ends with "${effort[1]}", which looks like an effort setting`, suggestion: `if it is effort, use the base id and settings: { effort: ${effort[1]!.toLowerCase()} }; if the maker lists it as part of the name, ignore this` });
+  return out;
+}

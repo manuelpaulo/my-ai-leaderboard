@@ -92,7 +92,6 @@
       "additionalProperties": false
     },
     "contenders": {
-      "minItems": 1,
       "type": "array",
       "items": {
         "type": "object",

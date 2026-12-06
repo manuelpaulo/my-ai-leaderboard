@@ -21,20 +21,32 @@ export function formatPath(path: ReadonlyArray<PropertyKey>): string {
   return out;
 }
 
-export function zodIssues(file: string, error: z.ZodError, pathPrefix = ''): Issue[] {
+function getAt(data: unknown, path: ReadonlyArray<PropertyKey>): unknown {
+  let cur: unknown = data;
+  for (const k of path) {
+    if (cur === null || typeof cur !== 'object') return undefined;
+    cur = (cur as Record<PropertyKey, unknown>)[k as string];
+  }
+  return cur;
+}
+
+/** `data` is the parsed input, used to tell a missing field from a wrong one. */
+export function zodIssues(file: string, error: z.ZodError, data: unknown, pathPrefix = ''): Issue[] {
   return error.issues.map((iss) => {
+    const missing = getAt(data, iss.path) === undefined;
     const path = pathPrefix + formatPath(iss.path);
     const field = path || '(root)';
     const base = { severity: 'error' as const, file, path };
     switch (iss.code) {
       case 'invalid_type': {
-        if ((iss as { input?: unknown }).input === undefined) {
+        if (missing) {
           return { ...base, rule: 'schema.required', message: `missing required field ${field}`, suggestion: `add "${lastKey(iss.path)}" (${iss.expected})` };
         }
         return { ...base, rule: 'schema.type', message: `${field} must be ${iss.expected}` };
       }
       case 'invalid_value': {
         const values = (iss as { values: unknown[] }).values.map((v) => JSON.stringify(v)).join(' | ');
+        if (missing) return { ...base, rule: 'schema.required', message: `missing required field ${field}`, suggestion: `add "${lastKey(iss.path)}": one of ${values}` };
         return { ...base, rule: 'schema.enum', message: `${field} has an invalid value`, suggestion: `use one of: ${values}` };
       }
       case 'unrecognized_keys': {

@@ -45,3 +45,16 @@ test('slugify and renderer', () => {
   assert.equal(slugify('Claude Fable 5.2'), 'claude-fable-5.2');
   assert.equal(renderSvg({ src: 'a"b.svg', alt: '<x>' }), '<img src="a&quot;b.svg" alt="&lt;x&gt;" loading="lazy" decoding="async">');
 });
+
+test('model identity rules', async () => {
+  const { modelIdProblems } = await import('../packages/spec/src/registry.ts');
+  const rules = (m: string) => modelIdProblems(m).map((p) => p.rule);
+  assert.deepEqual(rules('anthropic/claude-fable-5-2'), []);
+  assert.deepEqual(rules('openrouter/auto'), ['model.pointer']);
+  assert.deepEqual(rules('anthropic/claude-haiku-latest'), ['model.pointer']);
+  assert.deepEqual(rules('example/model-latest-2026-10-01'), []);
+  assert.deepEqual(rules('openai/gpt-6-astra (Codex)'.replace(' ', '-')), ['model.harness_in_id']);
+  assert.deepEqual(rules('openai/gpt-6-astra-high'), ['model.effort_in_id']);
+  assert.deepEqual(rules('qwen/qwen3-max'), []);
+  assert.deepEqual(rules('human:bach'), []);
+});
