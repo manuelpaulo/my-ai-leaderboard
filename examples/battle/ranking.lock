@@ -3,9 +3,9 @@
   "generator": "my-ai-leaderboard@0.1.0",
   "plugins": {
     "importer-folder": {
-      "version": "0.1.0",
+      "version": "0.1.1",
       "type": "importer",
-      "sha256": "cebefacddf3fabcbce8ef5df717250a783ca545bfcbed3036d1ed824012835ed"
+      "sha256": "4265c2a6c22fa26113be14e897105329072b2d2c4e287a04bc6d60b1bea1cdb5"
     },
     "validator-svg": {
       "version": "0.1.0",
@@ -23,9 +23,9 @@
       "sha256": "0737fdf90de1cf9fc20b39a37bbe75fb404a4d2597b6bb0f9cfdcc7567ccf779"
     },
     "renderer-media": {
-      "version": "0.1.0",
+      "version": "0.1.1",
       "type": "renderer",
-      "sha256": "8532400f0ecac1426b963a7a3bdc2caba785665bc407184fd0ddd3a53ba84fb7"
+      "sha256": "69f0b131575fc24c17cc534b3de58036ab8153f0df16fa35ffbc3738e6c2cd5b"
     },
     "judge-blind": {
       "version": "0.1.0",

@@ -1,6 +1,6 @@
 # my-ai-leaderboard
 
-**Publish your own AI model ranking or old-vs-new battle (SVG pelicans, images, videos, posts on X and YouTube), judged blind, as a static site in an open format.**
+**Publish your own AI model ranking or old-vs-new battle (SVG pelicans, images, videos, games people can play, posts on X and YouTube), judged blind, as a static site in an open format.**
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/page-dark.png">
@@ -12,6 +12,8 @@ Everyone posts "vibe tests" on X: a pelican riding a bicycle, a cozy 3D scene, a
 ## Quick start
 
 You need Node.js 20 or newer.
+
+> **Not on npm yet.** The first release is coming soon; the names `my-ai-leaderboard` and `create-my-ai-leaderboard` are reserved. Until then, run it from a clone: `corepack pnpm install && corepack pnpm build`, then use `node packages/cli/dist/cli.js` wherever these steps say `npx my-ai-leaderboard`.
 
 ```sh
 npx create-my-ai-leaderboard my-ranking --template pelican
@@ -47,6 +49,8 @@ npx my-ai-leaderboard build
 
 Links are never in the blind comparator (a post shows who made it). Keep the original file when you have it: a post can be edited or deleted.
 
+**Playable results.** If a model wrote a game or an app, publish it where people can open it (GitHub Pages, itch.io, CodePen…) and record the URL with `--playable` and a screenshot. Your page shows the screenshot with a "▶ Play" button; the game always runs on its own site, in a new tab, never inside your ranking. In a folder import, add `"playable": true` to the sidecar JSON next to the screenshot.
+
 ### Battles: old vs new
 
 Many tests compare just two models, often a new version against the previous one. With exactly two contenders the page becomes a **battle**: the score in tests won, each test side by side with its winner, an interval for the share of tests won and a warning when the lead could be chance. Start from `npx create-my-ai-leaderboard my-battle --template battle`. `social` makes a picture per test and, when both results are videos, an MP4 with the two side by side, ready to post. Votes can be blind (`judge`) or, when you already know which is which, with names visible (`judge --open`, saved as not blind and labelled on the page).
@@ -55,6 +59,18 @@ Many tests compare just two models, often a new version against the previous one
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/compare-dark.png">
   <img alt="The blind comparator: pelican A and pelican B side by side, buttons A is better, Tie, B is better" src="docs/img/compare-light.png">
 </picture>
+
+## Join the scale and the community
+
+Your ranking stands on its own: a static site, your repository, your data. When you want, it can also join others. Every build writes a `ranking.json` in the open `ranking/0.1` format, and any aggregator can read it.
+
+[AI Ranking Aggregator](https://airankingaggregator.com) is the first one:
+
+- **One scale per test.** Rankings that use the same registry test (same prompt, same version) are put on one shared scale, with intervals. Only blind votes count; groups of models never compared with each other are shown apart, never guessed.
+- **Community votes on rankings, not on models.** Visitors sign in with GitHub and vote ▲/▼ on the rankings worth a visit, which feeds **Trending** and **Top**. Votes never change a model's place on a scale.
+- **Play and Watch.** Playable results and videos from every ranking get their own sections, so tests with real effort behind them get seen.
+
+Joining is opt-in and listing opens soon. Nothing in your ranking depends on the aggregator: you can leave at any time, or be read by any other aggregator that speaks `ranking/0.1`.
 
 ## How the ranking is computed
 
@@ -80,7 +96,7 @@ Every command works without prompts: `--yes` / `--no-input`, `--json` output, `-
 | --- | --- |
 | `create <dir> --template pelican\|battle` | New ranking folder (leaderboard or two-model battle) |
 | `import <folder> [--test …] [--add-contenders --interface …]` | One result per contender → attempts (idempotent) |
-| `record --test … --contender … [--file x.png \| --url https://… \| --status failed] [--image …]` | One attempt |
+| `record --test … --contender … [--file x.png \| --url https://… [--playable] \| --status failed] [--image …]` | One attempt (`--playable`: a game or app at its own URL) |
 | `judge [--judge human:x/@you] [--test …] [--open]` | Local comparator, blind by default (people only) |
 | `validate [dir] [--json]` | Check everything |
 | `build [dir] [--out dist] [--site-url …] [--no-og]` | Static site + `ranking.json` + `og.png` (needs Chrome/Chromium; set `CHROME_PATH`) |
