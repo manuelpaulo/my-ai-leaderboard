@@ -1,0 +1,12 @@
+{
+  "name": "create-my-ai-leaderboard",
+  "version": "0.1.0",
+  "description": "Create your own AI ranking: npx create-my-ai-leaderboard --template pelican",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": { "create-my-ai-leaderboard": "bin/create.js" },
+  "files": ["bin", "README.md", "LICENSE"],
+  "engines": { "node": ">=20" },
+  "repository": { "type": "git", "url": "git+https://github.com/manuelpaulo/my-ai-leaderboard.git", "directory": "packages/create" },
+  "dependencies": { "my-ai-leaderboard": "workspace:*" }
+}
