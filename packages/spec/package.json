@@ -1,0 +1,10 @@
+{
+  "name": "@my-ai-leaderboard/spec",
+  "version": "0.1.0",
+  "description": "Schemas (Zod + JSON Schema) and minimal registry for the ranking/0.1 format",
+  "license": "CC0-1.0",
+  "type": "module",
+  "private": true,
+  "exports": { ".": "./src/index.ts", "./schemas/*": "./schemas/*" },
+  "dependencies": { "zod": "^4.1.0" }
+}
