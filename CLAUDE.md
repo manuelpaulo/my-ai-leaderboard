@@ -22,6 +22,7 @@ The full design is in `docs/SPEC.md` (Portuguese); the ranking page spec is `doc
 - Criteria: local ones are free; only those with `maps_to: canon/...` (16 in v0, see SPEC) enter cross-ranking comparison.
 - All judgments reduce to pairwise comparisons within the same test × criterion × judge. Judge types: `human:`, `llm:<model>@<prompt sha>`, `auto:<plugin>@<version>`, `key:<file>`.
 - Blind comparator: randomized sides, ~10% pairs repeated swapped, registry anchors mixed in silently, keyboard ← A, ↓ tie, → B.
+- Agent-first from day one (owner, 06/12/2026): every CLI command works non-interactively (`--yes`/`--no-input`, `--json`, `--dry-run`, documented exit codes); `validate --json` returns fixable errors; JSON Schemas published; generated rankings ship an `AGENTS.md` (+ short `CLAUDE.md`). Agents record `interface: agent:<name>@<version>`, never raise the trust level, and never write `human:` judgments. MCP later, as a thin layer over the CLI.
 - Trust levels N0–N3; only N3 (public CI + GitHub artifact attestation) is "verified". An author's own signature or a self-signed runner receipt is not proof of generation.
 
 ## Plugins (v1: exactly four types)

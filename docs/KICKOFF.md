@@ -31,6 +31,34 @@ Regras que já se aplicam nesta fase (da spec):
 - Acessibilidade: contraste AA, o comparador usa-se só com teclado, cada artefacto tem texto alternativo. Funciona no telemóvel: abaixo de 640 px, a barra de intervalo desce para uma segunda linha.
 - SVG de terceiros pode trazer scripts: mostra-o de forma segura (`<img>` ou iframe com sandbox), nunca inline sem limpeza.
 
+## 2a. Pensado para agentes desde o início
+
+O dono, 06/12/2026: "desenhar pensado para agentes desde o início". Muitos testers vão pedir ao seu agente (Claude Code, Codex, Cursor…) para fazer o trabalho: "corre o teste do pelicano nestes modelos, importa e publica". Tudo o que um humano faz pela CLI, um agente tem de conseguir fazer sem ajuda, e o formato tem de deixar claro o que foi feito por um agente.
+
+- **CLI sem perguntas interativas obrigatórias.**
+  - Cada comando aceita todos os dados por flags e tem `--yes` / `--no-input`.
+  - Tem `--json` para saída legível por máquina e `--dry-run` onde altera ficheiros.
+  - Os códigos de saída são estáveis e documentados.
+  - Pode ser idempotente: correr duas vezes não estraga nada.
+- **Erros que um agente consegue corrigir.** `validate --json` devolve uma lista de erros com o caminho do campo, a regra violada e uma sugestão concreta ("falta `selection` em tests[0]; valores: first | best_of_n | author_pick").
+- **Schema publicado.** JSON Schema de `ranking.yaml`, `run.json` e `judgments.jsonl` no pacote e num URL estável, para o agente o ler antes de escrever ficheiros.
+- **Instruções para o agente dentro de cada ranking criado.**
+  - O template gera um `AGENTS.md` (lido por Codex, Cursor e outros) e um `CLAUDE.md` curto que aponta para ele.
+  - Explicam como adicionar um concorrente, gravar uma tentativa, importar, validar e publicar, com os comandos exatos.
+  - O próprio repositório também tem `AGENTS.md`.
+- **Documentação legível por máquinas.** `llms.txt` na raiz da documentação e páginas em Markdown simples.
+- **Proveniência honesta.**
+  - Uma tentativa gerada através de um agente grava `interface: agent:<nome>@<versão>` e as definições conhecidas.
+  - Uma tentativa em que o agente apenas copiou um ficheiro que o humano gerou noutro sítio grava a interface real.
+  - O agente nunca sobe o nível de evidência: sem respostas brutas da API e hashes, não é N2.
+- **O voto humano é humano.**
+  - Um agente pode preparar sessões, importar e publicar, mas nunca grava julgamentos como `human:`.
+  - Se julgar, é `llm:<modelo>@<sha do prompt>`, e isso fica fora desta fase (juiz LLM).
+  - O comparador grava `judge` a partir de quem está ao teclado, e a CLI recusa `--judge human:` em modo `--no-input`.
+- **Mais tarde, não agora:** um servidor MCP com as mesmas operações da CLI (o scor.es já tem um, em `/mcp`) e um tipo `runner` para o agente correr testes por API (fase 3 da spec). Desenha a CLI para que o MCP seja só uma camada fina por cima.
+
+Critério extra de "pronto": um agente (Claude Code numa pasta vazia, só com o README do pacote) faz os passos 1, 2, 4 e 5 do quadro acima sem perguntas e sem ajuda humana. Só o passo 3 (julgar) fica para a pessoa.
+
 ## 3. Fora desta fase (não construir agora)
 
 - Temas Arcade e Editorial (só Galeria).
