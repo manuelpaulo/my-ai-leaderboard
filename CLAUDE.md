@@ -9,18 +9,19 @@ The full design is in `docs/SPEC.md` (Portuguese); the ranking page spec is `doc
 - This repo: **my-ai-leaderboard** (framework, CLI, site template, official plugins). npm: `my-ai-leaderboard`, scaffolder `create-my-ai-leaderboard`.
 - Aggregator: **airankingaggregator.com**, a separate project. Linking a ranking to it is opt-in; a site can disconnect or publish to any other aggregator that reads the same format. Never make the framework depend on it.
 - Licenses: code Apache-2.0; spec and registries CC0; ranking data CC-BY-4.0 by default.
-- README in English, `README.pt.md` alongside. Docs and code comments in English.
+- English only (owner, 06/12/2026): README, docs, CLI, page UI and code comments. No translations, no locale setting. (The original design docs in `docs/` stay in Portuguese.)
+- The owner may override SPEC/PAGE-SPEC freely (06/12/2026); record each deviation here.
 
 ## Fixed design decisions
 
 - A ranking is data; the page is a view. Source of truth: `ranking.yaml`, `runs/<test>/<contender>/<n>/run.json` + artifacts, `judgments.jsonl`, `methodology.md` (required). Build outputs a static site and `ranking.json`.
-- Spec version string: `ranking/0.1`. Validate everything with JSON Schema (`packages/spec`), types via Zod. Invalid input fails the build.
+- Spec version string: `ranking/0.1`. Zod in `packages/spec/src/schemas.ts` is the source of truth; JSON Schemas are generated from it and published. Invalid input fails the build.
 - Contender = model ID (from models.dev) + snapshot + interface (`api` | `chat-app` | `agent:<name>@<version>`) + provider + settings. Human contenders allowed (`human:<id>`).
 - Tests: registry tests `canon/<category>/<name>@<version>` with exact prompt + SHA-256; changing the prompt = new version. Parametric tests (`{animal}` riding a `{vehicle}`) supported.
 - Every test declares `attempts` and `selection: first | best_of_n | author_pick`.
 - Failed attempts (`failed | refused | timeout | invalid | truncated`) are results: they lose to any valid attempt.
 - Criteria: local ones are free; only those with `maps_to: canon/...` (16 in v0, see SPEC) enter cross-ranking comparison.
-- All judgments reduce to pairwise comparisons within the same test × criterion × judge. Judge types: `human:`, `llm:<model>@<prompt sha>`, `auto:<plugin>@<version>`, `key:<file>`.
+- All judgments reduce to pairwise comparisons within the same test × criterion × judge. Judge types: `human:`, `llm:<model>@<prompt sha>`, `auto:<plugin>@<version>`, `key:<file>`. Template example votes use `sample:<id>` (always shown as example data). Failures enter the estimate as derived losses (not written to `judgments.jsonl`). Estimate: Bradley-Terry, ties half, weak prior, 95% bootstrap with a fixed seed; sorted by the lower bound.
 - Blind comparator: randomized sides, ~10% pairs repeated swapped, registry anchors mixed in silently, keyboard ← A, ↓ tie, → B.
 - Agent-first from day one (owner, 06/12/2026): every CLI command works non-interactively (`--yes`/`--no-input`, `--json`, `--dry-run`, documented exit codes); `validate --json` returns fixable errors; JSON Schemas published; generated rankings ship an `AGENTS.md` (+ short `CLAUDE.md`). Agents record `interface: agent:<name>@<version>`, never raise the trust level, and never write `human:` judgments. MCP later, as a thin layer over the CLI.
 - Trust levels N0–N3; only N3 (public CI + GitHub artifact attestation) is "verified". An author's own signature or a self-signed runner receipt is not proof of generation.
@@ -41,9 +42,9 @@ Core (not plugins): schema validation, site build, social kit (PNG grid, side-by
 
 ## Stack
 
-pnpm monorepo, TypeScript: `packages/spec`, `packages/cli` (create, import, judge, validate, build), `packages/site` (Astro, static), `packages/plugins/*`. Examples in `examples/pelican`, `examples/threejs`, `examples/music`. Python only for plugins that need it (music21, Blender).
+pnpm monorepo, TypeScript run directly by Node (type stripping). `packages/spec`, `packages/cli` (create, import, record, judge, validate, build, remove-examples, lock, schema), `packages/site` (own HTML renderer + small client script; **not Astro**: 184 MB / 21 s install vs a single ~0.8 MB bundled CLI with zero runtime deps), `packages/create`, `packages/plugins/*`. The CLI is bundled with esbuild into one file. Examples in `examples/pelican` (more later). Python only for plugins that need it (music21, Blender).
 
-## Current phase: 1
+## Current phase: 1 (minimum version for the scor.es invites, see docs/KICKOFF.md)
 
 Schema 0.1, initial registries (16 criteria, the pelican test), CLI `validate` + `build`, folder importer, blind comparator, page blocks, themes, social kit, README. Exit criterion: 5 example rankings published.
 

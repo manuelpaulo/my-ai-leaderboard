@@ -1,0 +1,17 @@
+# my-ai-leaderboard
+
+> Open-source CLI that turns personal AI "vibe tests" (SVG pelicans, …) into a ranking judged blind and a static site, in the open ranking/0.1 format. Everything works non-interactively for agents.
+
+- [README](https://github.com/manuelpaulo/my-ai-leaderboard/blob/main/README.md): quick start, commands, exit codes, format
+- [AGENTS.md for a ranking](https://github.com/manuelpaulo/my-ai-leaderboard/blob/main/examples/pelican/AGENTS.md): exact commands and rules for agents working inside a ranking folder
+- [AGENTS.md for this repository](https://github.com/manuelpaulo/my-ai-leaderboard/blob/main/AGENTS.md): how to develop the framework
+
+## Schemas
+
+- [ranking.yaml](https://raw.githubusercontent.com/manuelpaulo/my-ai-leaderboard/main/packages/spec/schemas/ranking.schema.json)
+- [run.json](https://raw.githubusercontent.com/manuelpaulo/my-ai-leaderboard/main/packages/spec/schemas/run.schema.json)
+- [judgments.jsonl line](https://raw.githubusercontent.com/manuelpaulo/my-ai-leaderboard/main/packages/spec/schemas/judgment.schema.json)
+
+## Optional
+
+- [Design spec (Portuguese)](https://github.com/manuelpaulo/my-ai-leaderboard/blob/main/docs/SPEC.md)
