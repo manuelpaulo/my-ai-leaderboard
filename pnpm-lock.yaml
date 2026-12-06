@@ -74,6 +74,12 @@ importers:
 
   packages/site:
     dependencies:
+      '@my-ai-leaderboard/judge-blind':
+        specifier: workspace:*
+        version: link:../plugins/judge-blind
+      '@my-ai-leaderboard/renderer-svg':
+        specifier: workspace:*
+        version: link:../plugins/renderer-svg
       '@my-ai-leaderboard/spec':
         specifier: workspace:*
         version: link:../spec
