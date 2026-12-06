@@ -1,0 +1,22 @@
+{
+  "$schema": "https://raw.githubusercontent.com/manuelpaulo/my-ai-leaderboard/main/packages/spec/schemas/run.schema.json",
+  "test": "pelican-bicycle",
+  "contender": "model-f",
+  "attempt": 1,
+  "status": "failed",
+  "started_at": "2026-12-05T18:00:00Z",
+  "prompt_sha256": "b60df10b578f3008ff256ad7120b43e295aa9f43ca3daa9031aacd8aa706db6d",
+  "artifacts": [],
+  "usage": {
+    "input_tokens": 31,
+    "output_tokens": 128000,
+    "reasoning_tokens": 128000,
+    "cost_usd": 1.28
+  },
+  "latency_s": 412,
+  "note": "ran out of tokens without an SVG",
+  "evidence": {
+    "level": "N0"
+  },
+  "recorded_by": "template:pelican"
+}

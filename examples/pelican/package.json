@@ -1,0 +1,13 @@
+{
+  "name": "my-ai-ranking",
+  "private": true,
+  "description": "My AI model ranking, made with my-ai-leaderboard",
+  "scripts": {
+    "validate": "my-ai-leaderboard validate",
+    "build": "my-ai-leaderboard build",
+    "judge": "my-ai-leaderboard judge"
+  },
+  "devDependencies": {
+    "my-ai-leaderboard": "^0.1.0"
+  }
+}

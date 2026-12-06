@@ -1,0 +1,66 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/manuelpaulo/my-ai-leaderboard/main/packages/spec/schemas/ranking.schema.json
+#
+# EXAMPLE DATA. "Model A" to "Model F", their pictures and the votes are made up
+# by the template. Replace them with your own results:
+#   npx my-ai-leaderboard remove-examples --yes
+# then import your files (see README.md or AGENTS.md).
+spec: ranking/0.1
+title: My AI tests
+author:
+  x: "@example"
+license:
+  data: CC-BY-4.0
+  artifacts: CC-BY-4.0
+disclosures:
+  early_access: []
+  sponsored: false
+  affiliation: null
+
+contenders:
+  - id: model-a
+    name: Model A
+    model: example/model-a
+    interface: api
+    provider: example
+    settings: { effort: high }
+  - id: model-b
+    name: Model B
+    model: example/model-b
+    interface: chat-app
+  - id: model-c
+    name: Model C
+    model: example/model-c
+    interface: api
+    settings: { effort: medium }
+  - id: model-d
+    name: Model D
+    model: example/model-d
+    interface: agent:example-agent@1.0
+  - id: model-e
+    name: Model E
+    model: example/model-e
+    interface: api
+    provider: local
+  - id: model-f
+    name: Model F
+    model: example/model-f
+    interface: api
+    settings: { effort: max }
+
+tests:
+  - use: canon/svg/pelican-bicycle@1   # "Generate an SVG of a pelican riding a bicycle" (Simon Willison)
+    attempts: 1
+    selection: first                   # first | best_of_n | author_pick
+
+criteria:
+  - id: preference
+    maps_to: canon/overall.preference
+
+judging:
+  mode: blind-pairwise
+  repeat_pairs: 0.1
+  pairs_per_session: 30
+
+theme:
+  preset: gallery
+  accent: "#FF5A36"                    # also try #2F6FEB or #12A150

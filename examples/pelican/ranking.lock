@@ -1,0 +1,26 @@
+{
+  "lockfileVersion": 1,
+  "generator": "my-ai-leaderboard@0.1.0",
+  "plugins": {
+    "importer-folder": {
+      "version": "0.1.0",
+      "type": "importer",
+      "sha256": "9657584c45572b210a39858e5882bb83c89916a30df9624a7f90d2f8da648bdd"
+    },
+    "validator-svg": {
+      "version": "0.1.0",
+      "type": "validator",
+      "sha256": "d6d99e0094314955bfad769f040d225cb933d182eb815a463e146f7c1e0cedbb"
+    },
+    "renderer-svg": {
+      "version": "0.1.0",
+      "type": "renderer",
+      "sha256": "0737fdf90de1cf9fc20b39a37bbe75fb404a4d2597b6bb0f9cfdcc7567ccf779"
+    },
+    "judge-blind": {
+      "version": "0.1.0",
+      "type": "judge",
+      "sha256": "31402358cbc42ac0a21c4764efede5fc64ca750976637cc8bdd239c340df9f56"
+    }
+  }
+}

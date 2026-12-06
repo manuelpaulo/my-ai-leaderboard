@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+  <title>Pelican riding a bicycle</title>
+  <rect width="400" height="300" fill="#EAF4FB"/>
+  <ellipse cx="200" cy="268" rx="170" ry="10" fill="#D6E4EE"/>
+  <g fill="none" stroke="#D93B1F" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="105" cy="215" r="52"/>
+    <circle cx="295" cy="215" r="52"/>
+    <path d="M105 215 L170 145 L262 145 L295 215 M170 145 L198 215 L105 215 M198 215 L262 145 M262 145 L270 112 M252 112 h34"/>
+    <path d="M150 140 h40"/>
+  </g>
+  <g stroke="#555B66" stroke-width="2"><path d="M105 167v96M57 215h96M295 167v96M247 215h96"/></g>
+  <circle cx="198" cy="215" r="10" fill="#2A2D34"/>
+  <path d="M198 215 L214 236" stroke="#2A2D34" stroke-width="5" stroke-linecap="round"/>
+  <path d="M176 150 Q170 196 198 210" fill="none" stroke="#F28C28" stroke-width="7" stroke-linecap="round"/>
+  <path d="M190 150 Q214 196 214 236" fill="none" stroke="#F28C28" stroke-width="7" stroke-linecap="round"/>
+  <ellipse cx="185" cy="118" rx="58" ry="38" fill="#FFFFFF" stroke="#2A2D34" stroke-width="3"/>
+  <path d="M150 112 Q178 92 214 116 Q190 134 150 112Z" fill="#E4E7EC" stroke="#2A2D34" stroke-width="2"/>
+  <path d="M232 104 Q252 70 258 52" fill="none" stroke="#2A2D34" stroke-width="20" stroke-linecap="round"/>
+  <path d="M232 104 Q252 70 258 52" fill="none" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round"/>
+  <circle cx="262" cy="46" r="20" fill="#FFFFFF" stroke="#2A2D34" stroke-width="3"/>
+  <circle cx="268" cy="41" r="3.5" fill="#2A2D34"/>
+  <path d="M278 42 L352 60 L280 54Z" fill="#FF9F1C" stroke="#C26A00" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M280 54 Q318 92 350 61" fill="#FFC56B" stroke="#C26A00" stroke-width="2"/>
+  <path d="M262 70 Q262 92 262 145" fill="none" stroke="#2A2D34" stroke-width="3" stroke-linecap="round"/>
+  <path d="M240 115 L262 120" stroke="#2A2D34" stroke-width="4" stroke-linecap="round"/>
+</svg>

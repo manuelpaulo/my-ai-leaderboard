@@ -1,0 +1,27 @@
+{
+  "$schema": "https://raw.githubusercontent.com/manuelpaulo/my-ai-leaderboard/main/packages/spec/schemas/run.schema.json",
+  "test": "pelican-bicycle",
+  "contender": "model-e",
+  "attempt": 1,
+  "status": "ok",
+  "started_at": "2026-12-05T18:00:00Z",
+  "prompt_sha256": "b60df10b578f3008ff256ad7120b43e295aa9f43ca3daa9031aacd8aa706db6d",
+  "artifacts": [
+    {
+      "path": "pelican.svg",
+      "sha256": "fdae93196c1bba3e74e3ec3809698c9b99b497fbb5f0e4f2b34a5df9b46cffda",
+      "type": "svg",
+      "alt": "Grey blobs for a pelican above a simple two-wheel outline."
+    }
+  ],
+  "usage": {
+    "input_tokens": 31,
+    "output_tokens": 640,
+    "cost_usd": 0
+  },
+  "latency_s": 12,
+  "evidence": {
+    "level": "N0"
+  },
+  "recorded_by": "template:pelican"
+}
