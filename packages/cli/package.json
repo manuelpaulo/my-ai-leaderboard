@@ -4,11 +4,32 @@
   "description": "Publish your own AI model ranking (vibe tests: SVG pelicans and more) as a static site, in an open format.",
   "license": "Apache-2.0",
   "type": "module",
-  "bin": { "my-ai-leaderboard": "dist/cli.js" },
-  "files": ["dist", "README.md", "LICENSE"],
-  "engines": { "node": ">=20" },
-  "repository": { "type": "git", "url": "git+https://github.com/manuelpaulo/my-ai-leaderboard.git", "directory": "packages/cli" },
-  "keywords": ["ai", "llm", "leaderboard", "ranking", "benchmark", "pelican", "svg", "static-site"],
+  "bin": {
+    "my-ai-leaderboard": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/manuelpaulo/my-ai-leaderboard.git",
+    "directory": "packages/cli"
+  },
+  "keywords": [
+    "ai",
+    "llm",
+    "leaderboard",
+    "ranking",
+    "benchmark",
+    "pelican",
+    "svg",
+    "static-site"
+  ],
   "devDependencies": {
     "@my-ai-leaderboard/spec": "workspace:*",
     "@my-ai-leaderboard/site": "workspace:*",
@@ -16,6 +37,8 @@
     "@my-ai-leaderboard/validator-svg": "workspace:*",
     "@my-ai-leaderboard/renderer-svg": "workspace:*",
     "@my-ai-leaderboard/judge-blind": "workspace:*",
-    "yaml": "^2.9.1"
+    "yaml": "^2.9.1",
+    "@my-ai-leaderboard/validator-media": "workspace:*",
+    "@my-ai-leaderboard/renderer-media": "workspace:*"
   }
 }

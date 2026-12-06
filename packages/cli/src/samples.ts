@@ -17,8 +17,10 @@ export function templateDir(name: string): string | null {
   return null;
 }
 
+export const TEMPLATES = ['pelican', 'battle'];
+
 export function templateNames(): string[] {
-  return ['pelican'].filter((n) => templateDir(n));
+  return TEMPLATES.filter((n) => templateDir(n));
 }
 
 let cache: Set<string> | null = null;
@@ -26,8 +28,6 @@ let cache: Set<string> | null = null;
 export function sampleHashes(): Set<string> {
   if (cache) return cache;
   cache = new Set();
-  const dir = templateDir('pelican');
-  if (!dir) return cache;
   const walk = (d: string) => {
     if (!existsSync(d)) return;
     for (const n of readdirSync(d)) {
@@ -36,6 +36,9 @@ export function sampleHashes(): Set<string> {
       else if (n !== 'run.json') cache!.add(createHash('sha256').update(readFileSync(f)).digest('hex'));
     }
   };
-  walk(join(dir, 'runs'));
+  for (const name of TEMPLATES) {
+    const dir = templateDir(name);
+    if (dir) walk(join(dir, 'runs'));
+  }
   return cache;
 }

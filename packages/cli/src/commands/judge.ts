@@ -6,9 +6,11 @@ import { join, normalize, extname, sep } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { renderJudgePage } from '@my-ai-leaderboard/site';
 import { schedule, checkHumanJudge, pairKey } from '@my-ai-leaderboard/judge-blind';
+import type { CompareItem, JudgePair } from '@my-ai-leaderboard/site';
 import { Judgment, type JudgmentT } from '@my-ai-leaderboard/spec';
 import { loadProject, hasErrors } from '../project.ts';
 import { computeResults, targetOf } from '../results.ts';
+import { mediaOf, blindable } from '../media.ts';
 import { mulberry32 } from '../stats.ts';
 import { CliError, EXIT } from '../errors.ts';
 import { siteAsset } from '../assets.ts';
@@ -17,6 +19,8 @@ import { displayName, inkOn } from './build.ts';
 export interface JudgeOptions {
   judge?: string;
   test?: string;
+  /** Show names while judging; votes are saved with blind: false. */
+  open?: boolean;
   pairs?: number;
   port: number;
   host: string;
@@ -25,7 +29,10 @@ export interface JudgeOptions {
   ask?: (question: string) => Promise<string>;
 }
 
-const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
+const TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.webm': 'video/webm',
+};
 
 export function defaultJudge(author: { x?: string; github?: string; bluesky?: string }): string | undefined {
   if (author.x) return `human:x/@${author.x.replace(/^@/, '')}`;
@@ -52,23 +59,43 @@ export async function judge(dir: string, o: JudgeOptions): Promise<{ saved: numb
   if (bad) throw new CliError(EXIT.USAGE, bad);
 
   const results = computeResults(p);
-  const found = o.test ? results.find((x) => x.test.id === o.test) : results[0];
-  if (!found) throw new CliError(EXIT.USAGE, `unknown test "${o.test}"`, `tests: ${results.map((x) => x.test.id).join(', ')}`);
-  const res = found;
-  const okRows = r.contenders.map((c) => res.rows.find((x) => x.contender.id === c.id)).filter((x) => x && x.ok && x.run.data.artifacts[0]);
-  if (okRows.length < 2) throw new CliError(EXIT.INVALID, `test "${res.test.id}" needs at least two valid attempts to compare`, 'record more attempts first');
-  const items = okRows.map((row) => ({
-    key: targetOf(row!.run.data),
-    src: `runs/${encodeURIComponent(row!.run.data.test)}/${encodeURIComponent(row!.run.data.contender)}/${row!.run.data.attempt}/${encodeURIComponent(row!.run.data.artifacts[0]!.path)}`,
-    name: displayName(row!.contender),
-  }));
-  const seen = new Map<string, number>();
-  for (const { data: j } of p.judgments) if (j.judge === judgeId && j.test === res.test.id && j.criterion === res.criterion.id) seen.set(pairKey(j.a, j.b), (seen.get(pairKey(j.a, j.b)) ?? 0) + 1);
+  if (o.test && !results.some((x) => x.test.id === o.test)) throw new CliError(EXIT.USAGE, `unknown test "${o.test}"`, `tests: ${results.map((x) => x.test.id).join(', ')}`);
+  const items: Record<string, CompareItem[]> = {};
+  const criterionOf: Record<string, string> = {};
+  const testTitles: Record<string, string> = {};
+  for (const res of results) {
+    if (o.test && res.test.id !== o.test) continue;
+    const list = r.contenders.flatMap((c) => {
+      const row = res.rows.find((x) => x.contender.id === c.id);
+      const media = row?.ok ? mediaOf(row.run.data, 'result', '/') : undefined;
+      return row && blindable(media) ? [{ key: targetOf(row.run.data), media, name: displayName(c) }] : [];
+    });
+    if (list.length < 2) continue;
+    items[res.test.id] = list;
+    criterionOf[res.test.id] = res.criterion.id;
+    testTitles[res.test.id] = res.test.title;
+  }
+  const testIds = Object.keys(items);
+  if (!testIds.length) throw new CliError(EXIT.INVALID, `${o.test ? `test "${o.test}" needs` : 'no test has'} at least two valid results that can be compared side by side`, 'record more attempts first (links to posts are not compared blind: add the original file)');
   const session = randomBytes(6).toString('hex');
-  const pairs = schedule(items.map((i) => i.key), { total: o.pairs ?? r.judging.pairs_per_session, repeatShare: r.judging.repeat_pairs, rand: mulberry32(randomBytes(4).readUInt32LE(0)), seen });
+  const rand = mulberry32(randomBytes(4).readUInt32LE(0));
+  const budget = o.pairs ?? r.judging.pairs_per_session;
+  const perTest: JudgePair[][] = testIds.map((tid) => {
+    const n = items[tid]!.length;
+    const unique = (n * (n - 1)) / 2;
+    const seen = new Map<string, number>();
+    for (const { data: j } of p.judgments) if (j.judge === judgeId && j.test === tid && j.criterion === criterionOf[tid]) seen.set(pairKey(j.a, j.b), (seen.get(pairKey(j.a, j.b)) ?? 0) + 1);
+    // With several tests, the session is shared out between them.
+    const share = testIds.length === 1 ? budget : Math.max(1, Math.min(Math.round(unique * (1 + r.judging.repeat_pairs)), Math.ceil(budget / testIds.length)));
+    return schedule(items[tid]!.map((i) => i.key), { total: share, repeatShare: unique > 1 ? r.judging.repeat_pairs : 0, rand, seen }).map((x) => ({ ...x, test: tid }));
+  });
+  // Interleave tests so one test does not come all at once.
+  const pairs: JudgePair[] = [];
+  for (let i = 0; perTest.some((l) => l.length > i); i++) for (const l of perTest) if (l[i]) pairs.push(l[i]!);
   const accent = (r.theme?.accent ?? '#FF5A36').toUpperCase();
+  const crit = results.find((x) => x.test.id === testIds[0])!.criterion;
   const html = renderJudgePage(
-    { title: r.title, judge: judgeId, test: { id: res.test.id, title: res.test.title, criterion: res.criterion.id, criterionLabel: res.criterion.label }, items, pairs, session, accent, accentInk: inkOn(accent), assetBase: '/assets/' },
+    { title: r.title, judge: judgeId, heading: testIds.length === 1 ? testTitles[testIds[0]!]! : `${r.title} · ${testIds.length} tests`, criterionLabel: crit.label, open: !!o.open, items, testTitles, pairs, session, accent, accentInk: inkOn(accent), assetBase: '/assets/' },
     readFileSync(siteAsset('styles.css'), 'utf8'),
   );
   const file = join(dir, 'judgments.jsonl');
@@ -95,11 +122,11 @@ export async function judge(dir: string, o: JudgeOptions): Promise<{ saved: numb
         return sendFile(res2, join(dir, rel));
       }
       if (req.method === 'POST' && url.pathname === '/api/vote') {
-        const body = JSON.parse(await readBody(req)) as { session: string; index: number; a: string; b: string; left: 'a' | 'b'; repeat: boolean; winner: 'a' | 'b' | 'tie' };
+        const body = JSON.parse(await readBody(req)) as { session: string; index: number; test: string; a: string; b: string; left: 'a' | 'b'; repeat: boolean; winner: 'a' | 'b' | 'tie' };
         const pair = pairs[body.index];
-        if (body.session !== session || !pair || pair.a !== body.a || pair.b !== body.b || pair.left !== body.left) return send(res2, 400, 'vote does not match this session');
+        if (body.session !== session || !pair || pair.test !== body.test || pair.a !== body.a || pair.b !== body.b || pair.left !== body.left) return send(res2, 400, 'vote does not match this session');
         if (recorded.has(body.index)) return send(res2, 200, 'already saved');
-        const j: JudgmentT = { type: 'pair', test: res.test.id, criterion: res.criterion.id, judge: judgeId!, a: pair.a, b: pair.b, winner: body.winner, blind: true, left: pair.left, ...(pair.repeat ? { repeat: true } : {}), session, at: new Date().toISOString() };
+        const j: JudgmentT = { type: 'pair', test: pair.test, criterion: criterionOf[pair.test]!, judge: judgeId!, a: pair.a, b: pair.b, winner: body.winner, blind: !o.open, left: pair.left, ...(pair.repeat ? { repeat: true } : {}), session, at: new Date().toISOString() };
         const ok = Judgment.safeParse(j);
         if (!ok.success) return send(res2, 400, ok.error.message);
         const needsNewline = existsSync(file) && statSync(file).size > 0 && !readFileSync(file, 'utf8').endsWith('\n');
@@ -123,7 +150,7 @@ export async function judge(dir: string, o: JudgeOptions): Promise<{ saved: numb
       } else rejectP(new CliError(EXIT.IO, `cannot start the local server: ${e.message}`));
     });
     server.listen(port, o.host, () => {
-      o.log(`Blind comparator for "${res.test.title}" (${pairs.length} pairs), judging as ${judgeId}.`);
+      o.log(`${o.open ? 'Comparator with names shown (saved as not blind)' : 'Blind comparator'} for ${testIds.length === 1 ? `"${testTitles[testIds[0]!]}"` : `${testIds.length} tests`} (${pairs.length} pairs), judging as ${judgeId}.`);
       o.log(`Open http://${o.host === '0.0.0.0' ? 'localhost' : o.host}:${port}/ in your browser. Keys: ← A, ↓ tie, → B.`);
       o.log('Votes are appended to judgments.jsonl as you go. Ctrl+C stops early (votes so far are kept).');
     });

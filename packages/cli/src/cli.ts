@@ -20,12 +20,17 @@ const HELP = `my-ai-leaderboard ${VERSION} — publish your own AI model ranking
 Usage: my-ai-leaderboard <command> [options]
 
 Commands
-  create <dir>            New ranking from a template (--template pelican)
-  import <folder>         One file per contender (model-a.svg, model-a.json…) → attempts
-  record                  Record one attempt: --test --contender [--file x.svg] [--status failed --note …]
+  create <dir>            New ranking from a template: --template pelican (leaderboard) | battle (two models)
+  import <folder>         One result per contender (model-a.svg|png|mp4, model-a.json with a url…) → attempts
+  record                  Record one attempt: --test --contender and one of
+                            --file result.svg|png|jpg|webp|gif|mp4|webm [--image poster.jpg]
+                            --url https://x.com/…/status/… [--image preview.png]
+                            --status failed|refused|timeout|invalid|truncated [--note …]
   judge                   Blind comparator on localhost; votes go to judgments.jsonl (people only)
+                            [--test id] (default: all tests) [--open: names shown, saved as not blind]
   validate [dir]          Check everything; --json lists fixable errors
-  build [dir]             Static site + ranking.json in dist/ (fails on invalid data)
+  build [dir]             Static site + ranking.json + og.png in dist/ (fails on invalid data)
+                            [--site-url https://…] [--no-og]; 2 contenders = battle page
   remove-examples         Delete the template's example contenders, runs and votes
   lock                    Pin the built-in plugins in ranking.lock
   schema <name>           Print a JSON Schema: ranking | run | judgment
@@ -85,6 +90,12 @@ const OPTIONS = {
   out: { type: 'string' },
   'from-file': { type: 'string' },
   url: { type: 'string' },
+  image: { type: 'string' },
+  'post-title': { type: 'string' },
+  offline: { type: 'boolean' },
+  'site-url': { type: 'string' },
+  'no-og': { type: 'boolean' },
+  open: { type: 'boolean' },
   limit: { type: 'string' },
 } as const satisfies ParseArgsConfig['options'];
 
@@ -144,7 +155,7 @@ async function main(argv: string[]): Promise<number> {
     case 'import': {
       const folder = rest[0];
       if (!folder) throw new CliError(EXIT.USAGE, 'which folder?', 'my-ai-leaderboard import ./my-pelicans --test pelican-bicycle');
-      const r = importFolder(dir, resolve(folder), { test: v.test, addContenders: !!v['add-contenders'], interface: v.interface, provider: v.provider, recordedBy: v['recorded-by'], dryRun });
+      const r = await importFolder(dir, resolve(folder), { test: v.test, addContenders: !!v['add-contenders'], interface: v.interface, provider: v.provider, recordedBy: v['recorded-by'], network: !v.offline, dryRun });
       const created = r.results.filter((x) => x.action === 'created');
       const lines = r.results.map((x) => `  ${x.action === 'created' ? (dryRun ? 'would add' : 'added    ') : 'unchanged'}  ${x.contender} #${x.attempt}  ${x.status}${x.reason ? `  (${x.reason})` : ''}`);
       if (r.addedContenders.length) lines.unshift(`  new contenders in ranking.yaml: ${r.addedContenders.join(', ')} (set their real "model" ids)`);
@@ -156,7 +167,7 @@ async function main(argv: string[]): Promise<number> {
       if (!v.test || !v.contender) throw new CliError(EXIT.USAGE, 'record needs --test and --contender', 'my-ai-leaderboard record --test pelican-bicycle --contender model-a --file model-a.svg');
       const p = loadProject(dir);
       const usage = v['cost-usd'] || v['output-tokens'] ? { ...(v['cost-usd'] ? { cost_usd: num(v['cost-usd'], 'cost-usd') } : {}), ...(v['output-tokens'] ? { output_tokens: Math.round(num(v['output-tokens'], 'output-tokens')!) } : {}) } : undefined;
-      const r = recordAttempt(p, { test: v.test, contender: v.contender, file: v.file ? resolve(v.file) : undefined, status: v.status, note: v.note, latency_s: num(v['latency-s'], 'latency-s'), started_at: v['started-at'], transcript_url: v['transcript-url'], alt: v.alt, usage, recordedBy: v['recorded-by'] }, dryRun);
+      const r = await recordAttempt(p, { test: v.test, contender: v.contender, file: v.file ? resolve(v.file) : undefined, url: v.url, image: v.image ? resolve(v.image) : undefined, title: v['post-title'], network: !v.offline, status: v.status, note: v.note, latency_s: num(v['latency-s'], 'latency-s'), started_at: v['started-at'], transcript_url: v['transcript-url'], alt: v.alt, usage, recordedBy: v['recorded-by'] }, dryRun);
       out(`${r.action === 'created' ? (dryRun ? 'Would record' : 'Recorded') : 'Already recorded'} ${r.contender} #${r.attempt} (${r.status}) → ${r.path}`, { ok: true, dry_run: dryRun, ...r });
       return EXIT.OK;
     }
@@ -173,10 +184,10 @@ async function main(argv: string[]): Promise<number> {
     }
     case 'build': {
       try {
-        const r = build(dir, { out: v.out, dryRun });
+        const r = await build(dir, { out: v.out, dryRun, siteUrl: v['site-url'], og: !v['no-og'] });
         const lb = r.tests.map((t) => `  ${t.test} (${t.judgments} judgments)\n${t.leaderboard.map((x) => `    ${x.rank}. ${x.contender}  ${x.score} [${x.lo}–${x.hi}]`).join('\n')}`).join('\n');
         out(
-          `${r.warnings.length ? formatIssues(r.warnings) + '\n\n' : ''}${dryRun ? 'Would build' : 'Built'} ${r.out}/index.html${r.example_data ? ' (example data)' : ''}\n${lb}`,
+          `${r.warnings.length ? formatIssues(r.warnings) + '\n\n' : ''}${dryRun ? 'Would build' : 'Built'} ${r.out}/index.html${r.example_data ? ' (example data)' : ''}${r.layout === 'battle' ? ' · battle page' : ''}${r.og_image ? ` · preview ${r.og_image}` : ''}\n${lb}`,
           { ok: true, dry_run: dryRun, ...r },
         );
         return EXIT.OK;
@@ -196,6 +207,7 @@ async function main(argv: string[]): Promise<number> {
         const r = await judge(dir, {
           judge: v.judge,
           test: v.test,
+          open: !!v.open,
           pairs: v.pairs ? Math.round(num(v.pairs, 'pairs')!) : undefined,
           port: v.port ? Math.round(num(v.port, 'port')!) : 4173,
           host: v.host ?? '127.0.0.1',

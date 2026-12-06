@@ -4,10 +4,12 @@ import { createHash } from 'node:crypto';
 import { join, relative } from 'node:path';
 import { parseDocument } from 'yaml';
 import {
-  Ranking, Run, Judgment, zodIssues, modelIdProblems, REGISTRY_TESTS, REGISTRY_CRITERION_IDS, SUPPORTED_CATEGORIES,
+  Ranking, Run, Judgment, zodIssues, modelIdProblems, REGISTRY_TESTS, REGISTRY_CRITERION_IDS, EMBEDDABLE,
   type Issue, type RankingT, type RunT, type JudgmentT, type TestT,
 } from '@my-ai-leaderboard/spec';
 import { checkSvg } from '@my-ai-leaderboard/validator-svg';
+import { checkMedia } from '@my-ai-leaderboard/validator-media';
+import { detectPlatform, embedUrl } from '@my-ai-leaderboard/renderer-media';
 import { sampleHashes } from './samples.ts';
 import { lockIssues } from './lock.ts';
 import { loadIndex, lookup, suggest, aliasOf, ageDays, STALE_DAYS } from './models.ts';
@@ -109,10 +111,6 @@ export function resolveTests(dir: string, ranking: RankingT, issues: Issue[] = [
     const promptFile = join(dir, t.prompt!);
     if (!existsSync(promptFile)) {
       issues.push({ severity: 'error', file: 'ranking.yaml', path: `${path}.prompt`, rule: 'ref.missing_file', message: `prompt file "${t.prompt}" not found`, suggestion: `create ${t.prompt} with the exact prompt text` });
-      return;
-    }
-    if (!(SUPPORTED_CATEGORIES as readonly string[]).includes(t.category!)) {
-      issues.push({ severity: 'error', file: 'ranking.yaml', path: `${path}.category`, rule: 'category.unsupported', message: `category "${t.category}" is not supported by this version yet`, suggestion: `supported: ${SUPPORTED_CATEGORIES.join(', ')}` });
       return;
     }
     const prompt = readFileSync(promptFile, 'utf8').trim();
@@ -223,21 +221,53 @@ export function loadProject(dir: string): Project {
     if (test && run.attempt > test.attempts) issues.push({ severity: 'error', file: rel, path: 'attempt', rule: 'run.too_many_attempts', message: `attempt ${run.attempt} but test "${test.id}" declares attempts: ${test.attempts}`, suggestion: `raise tests[${test.index}].attempts or remove the extra attempt` });
     if (test && run.prompt_sha256 && run.prompt_sha256 !== test.prompt_sha256) issues.push({ severity: 'error', file: rel, path: 'prompt_sha256', rule: 'run.prompt_mismatch', message: 'prompt_sha256 does not match the test prompt', suggestion: 'a different prompt is a different test: create your own test, or fix the hash' });
     if (run.status === 'ok' && run.artifacts.length === 0) issues.push({ severity: 'error', file: rel, path: 'artifacts', rule: 'run.ok_without_artifact', message: 'status is ok but there are no artifacts', suggestion: 'add the artifact, or set status to failed / refused / timeout / invalid / truncated' });
-    run.artifacts.forEach((a, i) => {
-      const af = join(file, '..', a.path);
+    const checkFile = (relPath: string, expectSha: string | undefined, where: string, what: string): Buffer | null => {
+      const af = join(file, '..', relPath);
       if (!existsSync(af)) {
-        issues.push({ severity: 'error', file: rel, path: `artifacts[${i}].path`, rule: 'artifact.missing', message: `artifact "${a.path}" not found`, suggestion: 'restore the file or remove it from artifacts' });
-        return;
+        issues.push({ severity: 'error', file: rel, path: where, rule: 'artifact.missing', message: `${what} "${relPath}" not found`, suggestion: 'restore the file or remove it from run.json' });
+        return null;
       }
       const buf = readFileSync(af);
-      if (sha256(buf) !== a.sha256) issues.push({ severity: 'error', file: rel, path: `artifacts[${i}].sha256`, rule: 'artifact.hash_mismatch', message: `"${a.path}" does not match its sha256`, suggestion: `if the change is intended, set sha256 to ${sha256(buf)}` });
+      if (expectSha !== undefined && sha256(buf) !== expectSha) issues.push({ severity: 'error', file: rel, path: where.replace(/\.path$/, '.sha256'), rule: 'artifact.hash_mismatch', message: `"${relPath}" does not match its sha256`, suggestion: `if the change is intended, set sha256 to ${sha256(buf)}` });
+      return buf;
+    };
+    run.artifacts.forEach((a, i) => {
+      const at = `artifacts[${i}]`;
+      if (a.type === 'link') {
+        const embeddable = (EMBEDDABLE as readonly string[]).includes(a.platform);
+        if (a.preview) {
+          const buf = checkFile(a.preview.path, a.preview.sha256, `${at}.preview.path`, 'preview image');
+          if (buf && checkMedia(buf).type !== 'image') issues.push({ severity: 'error', file: rel, path: `${at}.preview.path`, rule: 'artifact.preview_not_image', message: `preview "${a.preview.path}" is not a PNG, JPEG, WebP or GIF image` });
+        } else if (!embeddable) {
+          issues.push({ severity: 'error', file: rel, path: `${at}.preview`, rule: 'artifact.preview_required', message: `${a.platform} posts cannot be embedded, so an image of the result is required`, suggestion: 'save a screenshot next to run.json and set preview: { path, sha256 } (or re-record with --image)' });
+        }
+        if (embeddable && !embedUrl(a.platform, a.url)) issues.push({ severity: 'warning', file: rel, path: `${at}.url`, rule: 'artifact.not_embeddable', message: `cannot build an embed for ${a.url}`, suggestion: 'use the link to the post itself (…/status/…, youtube.com/watch?v=…, reddit.com/r/…/comments/…)' });
+        const detected = detectPlatform(a.url);
+        if (detected !== a.platform && detected !== 'other') issues.push({ severity: 'error', file: rel, path: `${at}.platform`, rule: 'artifact.platform_mismatch', message: `platform is "${a.platform}" but the URL is on ${detected}`, suggestion: `set platform: ${detected}` });
+        return;
+      }
+      const buf = checkFile(a.path, a.sha256, `${at}.path`, 'artifact');
+      if (!buf) return;
       if (samples.has(a.sha256)) p.isSample = true;
-      if (run.status === 'ok' && a.type === 'svg') {
+      if (a.type === 'svg') {
         const c = checkSvg(buf);
-        if (c.status !== 'ok') issues.push({ severity: 'error', file: rel, path: 'status', rule: 'artifact.invalid_svg', message: `"${a.path}" is not a valid SVG (${c.reason}) but status is ok`, suggestion: `set status to "${c.status}" — a failure is a result and loses to any valid attempt` });
-        for (const w of c.warnings) issues.push({ severity: 'warning', file: rel, path: `artifacts[${i}]`, rule: 'artifact.svg_warning', message: w });
+        if (run.status === 'ok' && c.status !== 'ok') issues.push({ severity: 'error', file: rel, path: 'status', rule: 'artifact.invalid_svg', message: `"${a.path}" is not a valid SVG (${c.reason}) but status is ok`, suggestion: `set status to "${c.status}": a failure is a result and loses to any valid attempt` });
+        if (run.status === 'ok') for (const w of c.warnings) issues.push({ severity: 'warning', file: rel, path: at, rule: 'artifact.svg_warning', message: w });
+      } else {
+        const c = checkMedia(buf);
+        if (run.status === 'ok' && c.status !== 'ok') issues.push({ severity: 'error', file: rel, path: 'status', rule: 'artifact.invalid_media', message: `"${a.path}" is not valid (${c.reason}) but status is ok`, suggestion: `set status to "${c.status}": a failure is a result` });
+        else if (c.type && c.type !== a.type) issues.push({ severity: 'error', file: rel, path: `${at}.type`, rule: 'artifact.type_mismatch', message: `"${a.path}" is ${c.type === 'image' ? 'an image' : 'a video'} but type is "${a.type}"`, suggestion: `set type: ${c.type}` });
+        for (const w of c.warnings) issues.push({ severity: 'warning', file: rel, path: at, rule: 'artifact.media_warning', message: w });
+        if (a.poster) {
+          if (a.type !== 'video') issues.push({ severity: 'error', file: rel, path: `${at}.poster`, rule: 'artifact.poster_not_video', message: 'only videos have a poster' });
+          const pb = checkFile(a.poster, undefined, `${at}.poster`, 'poster');
+          if (pb && checkMedia(pb).type !== 'image') issues.push({ severity: 'error', file: rel, path: `${at}.poster`, rule: 'artifact.poster_not_image', message: `poster "${a.poster}" is not an image` });
+        }
       }
     });
+    if (run.evidence.level !== 'N0' && run.status === 'ok' && run.artifacts.length && run.artifacts.every((a) => a.type === 'link')) {
+      issues.push({ severity: 'error', file: rel, path: 'evidence.level', rule: 'evidence.link_only', message: `${run.evidence.level} needs the original result file; a link to a post can change or disappear`, suggestion: 'add the original file, or set evidence.level to N0' });
+    }
     const ev = run.evidence;
     if (ev.level === 'N3') issues.push({ severity: 'error', file: rel, path: 'evidence.level', rule: 'evidence.n3_unavailable', message: 'N3 needs a verified CI attestation, which this version cannot check yet', suggestion: 'use N2 or lower' });
     if (ev.level === 'N2' && (!ev.raw || !existsSync(join(file, '..', ev.raw)))) issues.push({ severity: 'error', file: rel, path: 'evidence.raw', rule: 'evidence.n2_needs_raw', message: 'N2 needs the raw API response saved next to run.json', suggestion: 'save it and set evidence.raw, or lower evidence.level to N1/N0' });

@@ -1,5 +1,5 @@
 // ranking.lock pins the plugins a ranking was built with (name, version, hash).
-// Phase 1 ships only the four built-in plugins, bundled in the CLI.
+// Phase 1 ships only built-in plugins, bundled in the CLI.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,7 +21,7 @@ export interface LockFile {
 
 declare const __PLUGIN_LOCK__: Record<string, LockedPlugin> | undefined;
 
-export const PLUGIN_NAMES = ['importer-folder', 'validator-svg', 'renderer-svg', 'judge-blind'];
+export const PLUGIN_NAMES = ['importer-folder', 'validator-svg', 'validator-media', 'renderer-svg', 'renderer-media', 'judge-blind'];
 
 /** In the bundle the hashes are computed at build time; in the repo, from source. */
 export function builtinPlugins(): Record<string, LockedPlugin> {

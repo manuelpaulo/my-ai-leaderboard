@@ -65,7 +65,7 @@ export function removeExamples(dir: string, dryRun: boolean) {
   const p = loadProject(dir);
   if (!p.ranking) throw new CliError(EXIT.INVALID, 'cannot read ranking.yaml', 'run `my-ai-leaderboard validate`');
   const samples = sampleHashes();
-  const removedRuns = p.runs.filter((r) => r.data.artifacts.some((a) => samples.has(a.sha256)) || (r.data.recorded_by ?? '').startsWith('template:'));
+  const removedRuns = p.runs.filter((r) => r.data.artifacts.some((a) => a.type !== 'link' && samples.has(a.sha256)) || (r.data.recorded_by ?? '').startsWith('template:'));
   const removedKeys = new Set(removedRuns.map((r) => `${r.data.test}/${r.data.contender}#${r.data.attempt}`));
   const jFile = join(dir, 'judgments.jsonl');
   const lines = existsSync(jFile) ? readFileSync(jFile, 'utf8').split('\n').filter((l) => l.trim()) : [];

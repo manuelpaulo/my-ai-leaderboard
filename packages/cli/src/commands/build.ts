@@ -2,8 +2,10 @@
 // + ranking.json. Refuses to build invalid data.
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { renderPage, renderMarkdown, type PageModel, type TestModel } from '@my-ai-leaderboard/site';
+import { renderPage, renderMarkdown, type PageModel, type TestModel, type BattleModel, type BattleRow } from '@my-ai-leaderboard/site';
 import { SPEC_VERSION, type ContenderT } from '@my-ai-leaderboard/spec';
+import { artifactUrl, artifactFiles, mediaOf, blindable } from '../media.ts';
+import { renderOg } from '../og.ts';
 import { loadProject, hasErrors, type Project } from '../project.ts';
 import { computeResults, setupLabel, trustLevel, targetOf, type TestResult } from '../results.ts';
 import { CliError, EXIT } from '../errors.ts';
@@ -61,10 +63,6 @@ export function fmtTime(s: number): string {
   return `${(s / 3600).toFixed(1)} h`;
 }
 
-function artifactUrl(run: { test: string; contender: string; attempt: number }, path: string): string {
-  return `runs/${encodeURIComponent(run.test)}/${encodeURIComponent(run.contender)}/${run.attempt}/${encodeURIComponent(path)}`;
-}
-
 function testModel(p: Project, res: TestResult): TestModel {
   const r = p.ranking!;
   const colorOf = (c: ContenderT) => PALETTE[r.contenders.indexOf(c) % PALETTE.length]!;
@@ -88,26 +86,28 @@ function testModel(p: Project, res: TestResult): TestModel {
   let highlight: TestModel['highlight'];
   if (first && first.ok && first.run.data.artifacts[0]) {
     const d = first.run.data;
-    const a = d.artifacts[0]!;
     const meta = [setupLabel(first.contender), `attempt ${d.attempt} of ${res.test.attempts}`];
     if (d.latency_s !== undefined) meta.push(fmtTime(d.latency_s));
     if (d.usage?.cost_usd !== undefined) meta.push(fmtUsd(d.usage.cost_usd));
-    highlight = { name: displayName(first.contender), meta: meta.join(' · '), src: artifactUrl(d, a.path), alt: a.alt ?? `${res.test.title}, by ${displayName(first.contender)} (1st place)` };
+    highlight = { name: displayName(first.contender), meta: meta.join(' · '), media: mediaOf(d, `${res.test.title}, by ${displayName(first.contender)} (1st place)`)! };
   }
   // Gallery and comparator follow the order of ranking.yaml, not the ranking.
   const ordered = r.contenders.map((c) => res.rows.find((x) => x.contender.id === c.id)).filter((x) => x !== undefined);
   const gallery = ordered.map((row) => {
     const d = row.run.data;
-    const a = d.artifacts[0];
     const name = displayName(row.contender);
+    const media = mediaOf(d, `${res.test.title}, by ${name}`);
     const note = row.ok
       ? d.latency_s !== undefined ? fmtTime(d.latency_s) : d.usage?.output_tokens !== undefined ? `${d.usage.output_tokens.toLocaleString('en-US')} tokens` : ''
       : d.usage?.output_tokens !== undefined ? `${Math.round(d.usage.output_tokens / 1000)}k tokens` : d.latency_s !== undefined ? fmtTime(d.latency_s) : '';
-    return row.ok && a
-      ? { name, ok: true, src: artifactUrl(d, a.path), alt: a.alt ?? `${res.test.title}, by ${name}`, note }
-      : { name, ok: false, alt: '', note, failTitle: STATUS_LABEL[d.status] ?? 'Failed', failNote: d.note ?? 'no valid artifact' };
+    return row.ok && media
+      ? { name, ok: true, media, note }
+      : { name, ok: false, note, failTitle: STATUS_LABEL[d.status] ?? 'Failed', failNote: d.note ?? 'no valid result' };
   });
-  const items = ordered.filter((row) => row.ok && row.run.data.artifacts[0]).map((row) => ({ key: targetOf(row.run.data), src: artifactUrl(row.run.data, row.run.data.artifacts[0]!.path), name: displayName(row.contender) }));
+  const items = ordered.flatMap((row) => {
+    const media = row.ok ? mediaOf(row.run.data, 'result') : undefined;
+    return blindable(media) ? [{ key: targetOf(row.run.data), media, name: displayName(row.contender) }] : [];
+  });
   const costs = ordered
     .filter((row) => row.run.data.usage?.cost_usd !== undefined || row.run.data.latency_s !== undefined)
     .map((row) => {
@@ -115,13 +115,13 @@ function testModel(p: Project, res: TestResult): TestModel {
       const parts: string[] = [];
       if (d.usage?.cost_usd !== undefined) parts.push(fmtUsd(d.usage.cost_usd));
       if (d.latency_s !== undefined) parts.push(fmtTime(d.latency_s));
-      if (!row.ok) parts.push(`no ${res.test.category.toUpperCase()}`);
+      if (!row.ok) parts.push('no result');
       return { name: `${displayName(row.contender)} · ${setupLabel(row.contender).split(' · ')[0]}`, val: parts.join(' · ') };
     });
   return {
     id: res.test.id,
     title: res.test.title,
-    shortLabel: `${res.test.title.split(',')[0]} · ${res.test.category.toUpperCase()}`,
+    shortLabel: res.test.title.split(',')[0]!,
     criterionLabel: res.criterion.label,
     selection: res.test.selection,
     selectionNote: SELECTION_NOTE[res.test.selection]!,
@@ -131,6 +131,124 @@ function testModel(p: Project, res: TestResult): TestModel {
     compare: { items, criterion: res.criterion.label },
     costs,
   };
+}
+
+/** Two contenders: who won each test, and how sure we can be. */
+function battleModel(p: Project, results: TestResult[]): BattleModel {
+  const r = p.ranking!;
+  const [L, R] = [r.contenders[0]!, r.contenders[1]!];
+  const side = (c: ContenderT) => ({ name: displayName(c), setup: setupLabel(c), mark: mark(displayName(c)), color: PALETTE[r.contenders.indexOf(c) % PALETTE.length]! });
+  const wins = { left: 0, right: 0, ties: 0, undecided: 0 };
+  const judgesAll = new Set<string>();
+  let blindVotes = 0;
+  let openVotes = 0;
+  const rows: BattleRow[] = [];
+  const compare: BattleModel['compare'] = [];
+  for (const res of results) {
+    const rowOf = (c: ContenderT) => res.rows.find((x) => x.contender.id === c.id);
+    const cell = (c: ContenderT): BattleRow['left'] => {
+      const row = rowOf(c);
+      const d = row?.run.data;
+      if (!row || !d) return { failTitle: 'Not run', failNote: 'no attempt recorded', note: '' };
+      const media = row.ok ? mediaOf(d, `${res.test.title}, by ${displayName(c)}`) : undefined;
+      const note = [d.latency_s !== undefined ? fmtTime(d.latency_s) : '', d.usage?.cost_usd !== undefined ? fmtUsd(d.usage.cost_usd) : ''].filter(Boolean).join(' · ');
+      return media ? { media, note } : { failTitle: STATUS_LABEL[d.status] ?? 'Failed', failNote: d.note ?? 'no valid result', note };
+    };
+    const lr = rowOf(L);
+    const rr = rowOf(R);
+    let winner: BattleRow['winner'] = 'none';
+    let detail: string;
+    const lOk = !!lr?.ok;
+    const rOk = !!rr?.ok;
+    if (lOk !== rOk) {
+      winner = lOk ? 'left' : 'right';
+      detail = `${displayName(lOk ? R : L)} has no valid result`;
+    } else if (!lOk) {
+      detail = !lr && !rr ? 'Not run yet' : 'Neither has a valid result';
+    } else {
+      const ta = targetOf(lr!.run.data);
+      const tb = targetOf(rr!.run.data);
+      let l = 0;
+      let rt = 0;
+      let t = 0;
+      for (const { data: j } of p.judgments) {
+        if (j.test !== res.test.id || j.criterion !== res.criterion.id) continue;
+        const pair = new Set([j.a, j.b]);
+        if (!pair.has(ta) || !pair.has(tb)) continue;
+        judgesAll.add(j.judge);
+        if (j.blind) blindVotes++;
+        else openVotes++;
+        if (j.winner === 'tie') t++;
+        else if ((j.winner === 'a' ? j.a : j.b) === ta) l++;
+        else rt++;
+      }
+      const n = l + rt + t;
+      if (!n) detail = 'Not judged yet';
+      else {
+        const lw = l + t / 2;
+        const rw = rt + t / 2;
+        winner = lw > rw ? 'left' : rw > lw ? 'right' : 'tie';
+        const votes = `${n} vote${n === 1 ? '' : 's'}`;
+        const ties = t ? `, ${t} tie${t === 1 ? '' : 's'}` : '';
+        detail = winner === 'tie' ? `Tied: ${l}–${rt}${ties} in ${votes}` : `${displayName(winner === 'left' ? L : R)} won ${Math.max(l, rt)}–${Math.min(l, rt)}${ties} in ${votes}`;
+      }
+      const li = mediaOf(lr!.run.data, 'result');
+      const ri = mediaOf(rr!.run.data, 'result');
+      if (blindable(li) && blindable(ri)) compare.push({ test: res.test.id, title: res.test.title, items: [{ key: ta, media: li, name: displayName(L) }, { key: tb, media: ri, name: displayName(R) }] });
+    }
+    if (winner === 'left') wins.left++;
+    else if (winner === 'right') wins.right++;
+    else if (winner === 'tie') wins.ties++;
+    else wins.undecided++;
+    rows.push({ testId: res.test.id, title: res.test.title, prompt: res.test.prompt, left: cell(L), right: cell(R), winner, detail });
+  }
+    const total = results.length;
+  const decided = wins.left + wins.right;
+  const lead = wins.left === wins.right ? null : wins.left > wins.right ? L : R;
+  const leadWins = Math.max(wins.left, wins.right);
+  const extra = [wins.ties ? `${wins.ties} tied` : '', wins.undecided ? `${wins.undecided} without a winner` : ''].filter(Boolean).join(', ');
+  const headline = lead
+    ? `${displayName(lead)} won ${leadWins} of ${total} test${total === 1 ? '' : 's'}${extra ? ` (${extra})` : ''}`
+    : `Even: ${wins.left}–${wins.right} over ${total} test${total === 1 ? '' : 's'}${extra ? ` (${extra})` : ''}`;
+  let interval: string | undefined;
+  let caution: string | undefined;
+  if (decided && lead) {
+    const [lo, hi] = wilson(leadWins, decided);
+    interval = `${displayName(lead)} won ${Math.round((100 * leadWins) / decided)}% of the tests with a winner (95% interval ${Math.round(100 * lo)}–${Math.round(100 * hi)}%).`;
+    const pv = signTest(leadWins, decided);
+    if (pv >= 0.05) caution = `With ${decided} test${decided === 1 ? '' : 's'} decided, this lead could be chance (sign test p = ${pv < 0.01 ? pv.toFixed(3) : pv.toFixed(2)}). Add more tests to be sure.`;
+  }
+  const judges = [...judgesAll];
+  const samples = judges.some((j) => j.startsWith('sample:'));
+  const people = judges.filter((j) => j.startsWith('human:')).length;
+  const judging = !judges.length
+    ? 'No votes yet: a missing or failed result decides a test on its own.'
+    : samples
+      ? 'Votes are made-up example data.'
+      : `${openVotes && !blindVotes ? 'Judged with names visible (not blind)' : openVotes ? `Judged partly blind (${blindVotes} blind, ${openVotes} with names visible)` : 'Judged blind'} by ${people === judges.length ? `${people} ${people === 1 ? 'person' : 'people'}` : `${judges.length} judges`}.`;
+  return { left: side(L), right: side(R), wins, headline, interval, caution, judging, rows, compare };
+}
+
+/** Wilson score interval for k successes in n trials (95%). */
+export function wilson(k: number, n: number): [number, number] {
+  const z = 1.959964;
+  const ph = k / n;
+  const den = 1 + (z * z) / n;
+  const c = (ph + (z * z) / (2 * n)) / den;
+  const h = (z * Math.sqrt((ph * (1 - ph)) / n + (z * z) / (4 * n * n))) / den;
+  return [Math.max(0, c - h), Math.min(1, c + h)];
+}
+
+/** Two-sided exact sign test: p of a split at least this uneven by chance. */
+export function signTest(k: number, n: number): number {
+  const lo = Math.min(k, n - k);
+  let p = 0;
+  let c = 1;
+  for (let i = 0; i <= n; i++) {
+    if (i <= lo) p += c;
+    c = (c * (n - i)) / (i + 1);
+  }
+  return Math.min(1, (2 * p) / 2 ** n);
 }
 
 function methodologySummary(p: Project, results: TestResult[]): string[] {
@@ -143,9 +261,10 @@ function methodologySummary(p: Project, results: TestResult[]): string[] {
     const samples = res.judges.filter((j) => j.startsWith('sample:')).length;
     const who = samples ? 'made-up example votes' : `${judges} judge${judges === 1 ? '' : 's'}${humans === judges ? '' : ` (${humans} human)`}`;
     const rep = res.repeatsConsistent.total ? ` Repeated pairs with sides swapped got the same answer ${res.repeatsConsistent.agree} of ${res.repeatsConsistent.total} times.` : '';
-    out.push(
-      `<strong>${escapeText(t.title)}:</strong> ${t.attempts} attempt${t.attempts === 1 ? '' : 's'} per contender, ${sel}. ${res.judgmentsUsed} blind pairwise judgment${res.judgmentsUsed === 1 ? '' : 's'} by ${who}.${rep} A failed attempt loses to every valid one.`,
-    );
+    const open = p.judgments.filter((j) => j.data.test === t.id && !j.data.blind).length;
+    const kind = open === 0 ? 'blind pairwise' : open === res.judgmentsUsed ? 'pairwise (names visible, not blind)' : `pairwise (${open} with names visible)`;
+    const votes = res.judgmentsUsed ? `${res.judgmentsUsed} ${kind} judgment${res.judgmentsUsed === 1 ? '' : 's'} by ${who}.` : 'No votes yet.';
+    out.push(`<strong>${escapeText(t.title)}:</strong> ${t.attempts} attempt${t.attempts === 1 ? '' : 's'} per contender, ${sel}. ${votes}${rep} A failed attempt loses to every valid one.`);
   }
   const lvl = trustLevel(p);
   out.push(`Strength is a Bradley-Terry estimate (ties count half), shown as the expected win rate against the others, with a 95% bootstrap interval. Evidence level: ${TRUST[lvl]!.label} — ${TRUST[lvl]!.explain.toLowerCase()}`);
@@ -199,7 +318,7 @@ export function rankingJson(p: Project, results: TestResult[], date: Date) {
     criteria: r.criteria,
     judging: r.judging,
     tests: p.tests.map((t) => ({ id: t.id, use: t.use, title: t.title, category: t.category, prompt: t.prompt, prompt_sha256: t.prompt_sha256, attempts: t.attempts, selection: t.selection })),
-    runs: p.runs.map((x) => ({ ...x.data, artifacts: x.data.artifacts.map((a) => ({ ...a, url: artifactUrl(x.data, a.path) })) })),
+    runs: p.runs.map((x) => ({ ...x.data, artifacts: x.data.artifacts.map((a) => (a.type === 'link' ? { ...a, ...(a.preview ? { preview: { ...a.preview, url: artifactUrl(x.data, a.preview.path) } } : {}) } : { ...a, url: artifactUrl(x.data, a.path) })) })),
     judgments: p.judgments.map((j) => j.data),
     results: results.map((res) => ({
       test: res.test.id,
@@ -229,9 +348,13 @@ const round = (n: number) => Math.round(n * 10) / 10;
 export interface BuildOptions {
   out?: string;
   dryRun: boolean;
+  /** Public URL of the site, for absolute og:image / og:url. */
+  siteUrl?: string;
+  /** Skip rendering og.png (it needs a Chrome or Chromium binary). */
+  og?: boolean;
 }
 
-export function build(dir: string, o: BuildOptions) {
+export async function build(dir: string, o: BuildOptions) {
   const p = loadProject(dir);
   if (hasErrors(p.issues)) {
     const n = p.issues.filter((i) => i.severity === 'error').length;
@@ -243,6 +366,10 @@ export function build(dir: string, o: BuildOptions) {
   const blocksCfg = r.page?.blocks;
   const has = (b: string) => !blocksCfg || blocksCfg.includes(b as never);
   const accent = (r.theme?.accent ?? '#FF5A36').toUpperCase();
+  const siteUrl = (o.siteUrl || r.site?.url || '').replace(/\/?$/, '/');
+  const hasSite = siteUrl !== '/';
+  const layout = r.page?.layout === 'battle' || (r.page?.layout !== 'leaderboard' && r.contenders.length === 2) ? 'battle' : 'leaderboard';
+  if (layout === 'battle' && r.contenders.length !== 2) throw new CliError(EXIT.INVALID, `page.layout is battle but there are ${r.contenders.length} contenders`, 'a battle compares exactly two contenders; use layout: leaderboard');
   const credits: PageModel['credits'] = [];
   for (const t of p.tests) if (t.credit) credits.push({ text: `${t.title.split(',')[0]} test: ${t.credit.name}`, url: t.credit.url });
   const model: PageModel = {
@@ -255,7 +382,10 @@ export function build(dir: string, o: BuildOptions) {
     sample: p.isSample,
     accent,
     accentInk: inkOn(accent),
+    layout,
     tests: results.map((res) => testModel(p, res)),
+    ...(layout === 'battle' ? { battle: battleModel(p, results) } : {}),
+    ...(hasSite ? { siteUrl, ogImage: `${siteUrl}og.png` } : {}),
     blocks: { leaderboard: has('leaderboard'), highlight: has('highlight'), gallery: has('gallery'), compare: has('compare'), cost: has('cost') },
     pairsPerSession: r.judging.pairs_per_session,
     repeatShare: r.judging.repeat_pairs,
@@ -266,31 +396,39 @@ export function build(dir: string, o: BuildOptions) {
     generator: GENERATOR,
     assetBase: 'assets/',
   };
-  const html = renderPage(model, readFileSync(siteAsset('styles.css'), 'utf8'));
+  const css = readFileSync(siteAsset('styles.css'), 'utf8');
   const out = resolve(dir, o.out ?? 'dist');
-  const files = ['index.html', 'ranking.json', 'assets/app.js', 'assets/fonts/*', ...p.runs.flatMap((x) => x.data.artifacts.map((a) => artifactUrl(x.data, a.path)))];
+  const files = ['index.html', 'ranking.json', 'assets/app.js', 'assets/fonts/*', ...p.runs.flatMap((x) => x.data.artifacts.flatMap(artifactFiles).map((f) => artifactUrl(x.data, f)))];
+  const warnings = p.issues.filter((i) => i.severity === 'warning');
+  let og: { file?: string; skipped?: string } = {};
   if (!o.dryRun) {
     if (resolve(out) === resolve(dir)) throw new CliError(EXIT.USAGE, '--out cannot be the ranking folder itself');
     rmSync(out, { recursive: true, force: true });
     mkdirSync(join(out, 'assets'), { recursive: true });
-    writeFileSync(join(out, 'index.html'), html);
+    writeFileSync(join(out, 'index.html'), renderPage(model, css));
     writeFileSync(join(out, 'ranking.json'), JSON.stringify(rankingJson(p, results, date), null, 2) + '\n');
     cpSync(siteAsset('app.js'), join(out, 'assets/app.js'));
     cpSync(siteAsset('fonts'), join(out, 'assets/fonts'), { recursive: true });
     for (const x of p.runs) {
-      for (const a of x.data.artifacts) {
-        const src = join(dir, 'runs', x.data.test, x.data.contender, String(x.data.attempt), a.path);
-        const dst = join(out, 'runs', x.data.test, x.data.contender, String(x.data.attempt), a.path);
+      for (const f of x.data.artifacts.flatMap(artifactFiles)) {
+        const src = join(dir, 'runs', x.data.test, x.data.contender, String(x.data.attempt), f);
+        const dst = join(out, 'runs', x.data.test, x.data.contender, String(x.data.attempt), f);
         mkdirSync(join(dst, '..'), { recursive: true });
         cpSync(src, dst);
       }
     }
     writeFileSync(join(out, '.nojekyll'), '');
+    og = o.og === false ? { skipped: 'disabled with --no-og' } : await renderOg(out, model, css);
+    if (og.file) files.push('og.png');
+    else if (og.skipped && o.og !== false) warnings.push({ severity: 'warning', file: '', path: '', rule: 'og.skipped', message: `og.png not made: ${og.skipped}`, suggestion: 'install Chrome or Chromium, or set CHROME_PATH; pages still work without a preview image' });
+    if (!hasSite) warnings.push({ severity: 'warning', file: 'ranking.yaml', path: 'site.url', rule: 'og.no_site_url', message: 'links to this page will have no preview image: the site URL is unknown', suggestion: 'pass --site-url https://you.github.io/repo/ (the GitHub Pages workflow does it), or set site.url in ranking.yaml' });
   }
   return {
     out,
     files,
-    warnings: p.issues.filter((i) => i.severity === 'warning'),
+    layout,
+    og_image: og.file ? (hasSite ? `${siteUrl}og.png` : 'og.png') : null,
+    warnings,
     example_data: p.isSample,
     trust_level: model.trust.level,
     tests: results.map((res) => ({ test: res.test.id, judgments: res.judgmentsUsed, leaderboard: res.rows.map((row) => ({ rank: row.rank, contender: row.contender.id, score: round(row.est.score), lo: round(row.est.lo), hi: round(row.est.hi) })) })),
