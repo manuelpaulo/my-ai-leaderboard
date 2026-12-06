@@ -1,0 +1,1 @@
+{ "name": "validator-media", "version": "0.1.0", "type": "validator", "media": ["image", "video"], "measures": ["canon/artifact.parses"], "runtime": "node", "needs": { "network": false, "browser": false } }

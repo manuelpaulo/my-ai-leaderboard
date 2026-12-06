@@ -1,11 +1,15 @@
 // importer-folder: one file per contender becomes an attempt.
 //
-//   pelicans/
-//     model-a.svg          -> contender "model-a", artifact
+//   results/
+//     model-a.svg          -> contender "model-a", artifact (svg, png, jpg,
+//                             webp, gif, mp4, webm)
 //     model-a.json         -> optional sidecar: latency_s, usage, started_at,
-//                             transcript_url, alt, note, status
-//     model-f.json         -> sidecar without an SVG: a failed attempt
-//                             (status defaults to "failed")
+//                             transcript_url, alt, note, status, url, title
+//     model-b.mp4 + model-b.jpg   -> video with its poster image
+//     model-c.json {"url": "https://x.com/…/status/…"} (+ model-c.png)
+//                          -> link to a public post (+ its preview image)
+//     model-f.json         -> sidecar without a file or url: a failed
+//                             attempt (status defaults to "failed")
 //
 // File names are turned into contender ids (lowercase, "-" for other chars).
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -19,18 +23,22 @@ export interface Sidecar {
   transcript_url?: string;
   alt?: string;
   usage?: { input_tokens?: number; output_tokens?: number; reasoning_tokens?: number; cost_usd?: number };
+  /** Link to a public post with the result (X, YouTube, Reddit, …). */
+  url?: string;
+  title?: string;
 }
 
 export interface FolderEntry {
   contender: string;
   /** Original file name stem, before slugging. */
   stem: string;
-  file?: string;
+  /** All result files for this contender (artifact, poster or preview). */
+  files: string[];
   sidecar?: Sidecar;
   sidecarFile?: string;
 }
 
-export const ARTIFACT_EXTENSIONS = new Set(['.svg']);
+export const ARTIFACT_EXTENSIONS = new Set(['.svg', '.png', '.jpg', '.jpeg', '.webp', '.gif', '.mp4', '.webm', '.m4v']);
 
 export function slugify(stem: string): string {
   return stem
@@ -53,10 +61,9 @@ export function scanFolder(dir: string): { entries: FolderEntry[]; skipped: stri
       skipped.push(name);
       continue;
     }
-    const entry = byId.get(id) ?? { contender: id, stem };
+    const entry: FolderEntry = byId.get(id) ?? { contender: id, stem, files: [] };
     if (ARTIFACT_EXTENSIONS.has(ext)) {
-      if (entry.file) skipped.push(name);
-      else entry.file = full;
+      entry.files.push(full);
     } else if (ext === '.json') {
       entry.sidecar = JSON.parse(readFileSync(full, 'utf8')) as Sidecar;
       entry.sidecarFile = full;

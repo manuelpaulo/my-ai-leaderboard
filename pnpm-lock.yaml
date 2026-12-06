@@ -26,6 +26,9 @@ importers:
       '@my-ai-leaderboard/judge-blind':
         specifier: workspace:*
         version: link:../plugins/judge-blind
+      '@my-ai-leaderboard/renderer-media':
+        specifier: workspace:*
+        version: link:../plugins/renderer-media
       '@my-ai-leaderboard/renderer-svg':
         specifier: workspace:*
         version: link:../plugins/renderer-svg
@@ -35,6 +38,9 @@ importers:
       '@my-ai-leaderboard/spec':
         specifier: workspace:*
         version: link:../spec
+      '@my-ai-leaderboard/validator-media':
+        specifier: workspace:*
+        version: link:../plugins/validator-media
       '@my-ai-leaderboard/validator-svg':
         specifier: workspace:*
         version: link:../plugins/validator-svg
@@ -60,7 +66,19 @@ importers:
         specifier: workspace:*
         version: link:../../spec
 
+  packages/plugins/renderer-media:
+    dependencies:
+      '@my-ai-leaderboard/spec':
+        specifier: workspace:*
+        version: link:../../spec
+
   packages/plugins/renderer-svg:
+    dependencies:
+      '@my-ai-leaderboard/spec':
+        specifier: workspace:*
+        version: link:../../spec
+
+  packages/plugins/validator-media:
     dependencies:
       '@my-ai-leaderboard/spec':
         specifier: workspace:*
@@ -77,12 +95,18 @@ importers:
       '@my-ai-leaderboard/judge-blind':
         specifier: workspace:*
         version: link:../plugins/judge-blind
+      '@my-ai-leaderboard/renderer-media':
+        specifier: workspace:*
+        version: link:../plugins/renderer-media
       '@my-ai-leaderboard/renderer-svg':
         specifier: workspace:*
         version: link:../plugins/renderer-svg
       '@my-ai-leaderboard/spec':
         specifier: workspace:*
         version: link:../spec
+      '@my-ai-leaderboard/validator-media':
+        specifier: workspace:*
+        version: link:../plugins/validator-media
     devDependencies:
       '@fontsource/inter':
         specifier: ^5.3.1
