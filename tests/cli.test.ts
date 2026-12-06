@@ -215,3 +215,23 @@ test('images, videos and links to posts; two contenders make a battle page', () 
   const data = JSON.parse(/<script type="application\/json" id="mal-data">(.*?)<\/script>/s.exec(html)![1]!);
   assert.equal(data.battle.length, 0);
 });
+
+test('social: pictures and side-by-side videos, clear errors without the tools', () => {
+  const d = join(tmp, 'social');
+  assert.equal(run(['create', d, '--template', 'battle', '--yes', '--json', '--author-x', 'someone']).code, 0);
+  const dry = run(['social', '--dry-run', '--json'], d);
+  assert.equal(dry.code, 0, dry.out + dry.err);
+  const files = dry.json().files.map((f: { file: string }) => f.file.split(/[\\/]/).pop());
+  assert.deepEqual(files, ['battle.png', 'pelican-bicycle.png', 'fox-skateboard.png', 'bouncing-ball.png', 'lighthouse.png', 'bouncing-ball.mp4']);
+  assert.deepEqual(run(['social', '--dry-run', '--json', '--no-video'], d).json().files.length, 5);
+  const noChrome = run(['social', '--json'], d, { CHROME_PATH: join(tmp, 'no-such-chrome') });
+  assert.equal(noChrome.code, 3);
+  const chrome = process.env.CHROME_PATH;
+  if (!chrome || !existsSync(chrome)) return; // the rest needs a real browser
+  const noFfmpeg = run(['social', '--json'], d, { PATH: '' });
+  assert.equal(noFfmpeg.code, 3);
+  assert.match(noFfmpeg.out + noFfmpeg.err, /ffmpeg/);
+  const ok = run(['social', '--json'], d);
+  assert.equal(ok.code, 0, ok.out + ok.err);
+  for (const f of files) assert.ok(existsSync(join(d, 'social', f)), f);
+});
