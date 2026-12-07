@@ -106,7 +106,7 @@ Your ranking stands on its own: a static site, your repository, your data. When 
 - **Community votes on rankings, not on models.** Visitors sign in with GitHub and vote ▲/▼ on the rankings worth a visit, which feeds **Trending** and **Top**. Votes never change a model's place on a scale.
 - **Play and Watch.** Playable results and videos from every ranking get their own sections, so tests with real effort behind them get seen.
 
-Joining is opt-in and listing opens soon. Nothing in your ranking depends on the aggregator: you can leave at any time, or be read by any other aggregator that speaks `ranking/0.1`.
+Joining is opt-in: when your ranking has your own results, [submit it](https://airankingaggregator.com/submit/) (sign in with GitHub, paste your site's address). Nothing in your ranking depends on the aggregator: you can leave at any time, or be read by any other aggregator that speaks `ranking/0.1`.
 
 ## How the ranking is computed
 
