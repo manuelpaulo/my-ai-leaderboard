@@ -2,8 +2,8 @@
 // my-ai-leaderboard CLI. Every command works without prompts (--yes / --no-input),
 // prints JSON with --json, and exits with a documented code (see errors.ts).
 import { parseArgs, type ParseArgsConfig } from 'node:util';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import type { Issue } from '@my-ai-leaderboard/spec';
 import { loadProject, hasErrors } from './project.ts';
@@ -23,6 +23,7 @@ Usage: my-ai-leaderboard <command> [options]
 Commands
   create <dir>            New ranking from a template: --template pelican (leaderboard) | battle (two models)
   import <folder>         One result per contender (model-a.svg|png|mp4, model-a.json with a url…) → attempts
+                            a folder of test folders (results/pelican-bicycle/…) imports each into its test
   record                  Record one attempt: --test --contender and one of
                             --file result.svg|png|jpg|webp|gif|mp4|webm [--image poster.jpg]
                             --url https://x.com/…/status/… [--image preview.png]
@@ -121,6 +122,18 @@ function num(v: string | undefined, flag: string): number | undefined {
   return n;
 }
 
+/** Subfolders of an import folder named after the ranking's tests that hold at least one file (results/<test>/). */
+function testFolders(dir: string, folder: string): string[] {
+  if (!existsSync(folder) || !statSync(folder).isDirectory()) return [];
+  const p = loadProject(dir);
+  const ids = new Set(p.tests.map((t) => t.id));
+  return readdirSync(folder, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && ids.has(e.name))
+    .map((e) => e.name)
+    .filter((t) => readdirSync(join(folder, t)).some((f) => !/^(readme\.md|\.gitkeep|\..*)$/i.test(f)))
+    .sort();
+}
+
 function formatIssues(issues: Issue[]): string {
   return issues
     .map((i) => {
@@ -161,7 +174,23 @@ async function main(argv: string[]): Promise<number> {
     case 'import': {
       const folder = rest[0];
       if (!folder) throw new CliError(EXIT.USAGE, 'which folder?', 'my-ai-leaderboard import ./my-pelicans --test pelican-bicycle');
-      const r = await importFolder(dir, resolve(folder), { test: v.test, addContenders: !!v['add-contenders'], interface: v.interface, provider: v.provider, recordedBy: v['recorded-by'], network: !v.offline, dryRun });
+      const base = { addContenders: !!v['add-contenders'], interface: v.interface, provider: v.provider, recordedBy: v['recorded-by'], network: !v.offline, dryRun };
+      // A folder of test folders (results/pelican-bicycle/, results/snake/…): each one goes to its test.
+      const byTest = v.test ? [] : testFolders(dir, resolve(folder));
+      if (byTest.length) {
+        const parts: string[] = [];
+        const all: Array<Awaited<ReturnType<typeof importFolder>>> = [];
+        for (const t of byTest) {
+          const r = await importFolder(dir, join(resolve(folder), t), { ...base, test: t });
+          all.push(r);
+          const n = r.results.filter((x) => x.action === 'created').length;
+          parts.push(`  ${t}: ${n} new${r.addedContenders.length ? ` · new contenders ${r.addedContenders.join(', ')} (set their real "model" ids in ranking.yaml)` : ''}`);
+        }
+        const total = all.reduce((n, r) => n + r.results.filter((x) => x.action === 'created').length, 0);
+        out(`${dryRun ? 'Dry run: ' : ''}${total} attempt(s) ${dryRun ? 'would be ' : ''}recorded.\n${parts.join('\n')}`, { ok: true, dry_run: dryRun, created: total, tests: Object.fromEntries(byTest.map((t, i) => [t, all[i]])) });
+        return EXIT.OK;
+      }
+      const r = await importFolder(dir, resolve(folder), { ...base, test: v.test });
       const created = r.results.filter((x) => x.action === 'created');
       const lines = r.results.map((x) => `  ${x.action === 'created' ? (dryRun ? 'would add' : 'added    ') : 'unchanged'}  ${x.contender} #${x.attempt}  ${x.status}${x.reason ? `  (${x.reason})` : ''}`);
       if (r.addedContenders.length) lines.unshift(`  new contenders in ranking.yaml: ${r.addedContenders.join(', ')} (set their real "model" ids)`);

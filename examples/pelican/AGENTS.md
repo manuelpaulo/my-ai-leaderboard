@@ -25,6 +25,8 @@ npx my-ai-leaderboard remove-examples --yes --json
 #    A post instead of a file: model-d.json {"url": "https://x.com/…/status/…"} (+ model-d.png as preview)
 #    A sidecar without a file or url records a failure: {"status": "timeout", "note": "no answer after 10 min"}
 npx my-ai-leaderboard import ./pelicans --add-contenders --interface <api|chat-app|agent:name@version> --recorded-by agent:<you>@<version> --json
+# or the whole results/ folder: results/<test-id>/<contender>.<ext>, each subfolder into its test
+npx my-ai-leaderboard import results --add-contenders --interface <api|chat-app|agent:name@version> --recorded-by agent:<you>@<version> --json
 
 # Or record one attempt
 npx my-ai-leaderboard record --test pelican-bicycle --contender model-a --file model-a.svg --latency-s 41 --json

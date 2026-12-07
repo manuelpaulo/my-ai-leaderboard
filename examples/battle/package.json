@@ -3,9 +3,12 @@
   "private": true,
   "description": "My AI model ranking, made with my-ai-leaderboard",
   "scripts": {
-    "validate": "my-ai-leaderboard validate",
+    "add": "my-ai-leaderboard import results --add-contenders --interface chat-app",
+    "judge": "my-ai-leaderboard judge",
+    "check": "my-ai-leaderboard validate",
     "build": "my-ai-leaderboard build",
-    "judge": "my-ai-leaderboard judge"
+    "clear-examples": "my-ai-leaderboard remove-examples --yes",
+    "save": "git add -A && git commit -m \"Update my ranking\" && git push"
   },
   "devDependencies": {
     "my-ai-leaderboard": "^0.1.0"

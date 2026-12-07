@@ -94,6 +94,25 @@ test('import a folder: new contenders, invalid SVG and failures are results, ide
   assert.doesNotMatch(readFileSync(join(dir, 'dist/index.html'), 'utf8'), /Example data/);
 });
 
+test('import results/: one folder per test, its README ignored, idempotent', () => {
+  const d = join(tmp, 'starter');
+  assert.equal(run(['create', d, '--template', 'pelican', '--yes', '--json']).code, 0);
+  assert.ok(existsSync(join(d, '.devcontainer/devcontainer.json')), 'the template opens in Codespaces');
+  assert.ok(existsSync(join(d, 'results/pelican-bicycle/README.md')));
+  run(['remove-examples', '--yes'], d);
+  writeFileSync(join(d, 'results/pelican-bicycle/luna.svg'), svg('green'));
+  writeFileSync(join(d, 'results/pelican-bicycle/nova.svg'), svg('purple'));
+  mkdirSync(join(d, 'results/not-a-test'));
+  writeFileSync(join(d, 'results/not-a-test/x.svg'), svg('black'));
+  const r = run(['import', 'results', '--add-contenders', '--interface', 'chat-app', '--json'], d);
+  assert.equal(r.code, 0, r.out);
+  assert.equal(r.json().created, 2);
+  assert.deepEqual(Object.keys(r.json().tests), ['pelican-bicycle'], 'only folders named after tests');
+  assert.ok(existsSync(join(d, 'runs/pelican-bicycle/luna/1/run.json')));
+  assert.equal(run(['import', 'results', '--json'], d).json().created, 0, 'second run changes nothing');
+  assert.equal(run(['validate', '--json'], d).code, 0);
+});
+
 test('record: single attempt, attempt limit, unknown status', () => {
   const f = join(tmp, 'sol2.svg');
   writeFileSync(f, svg('green'));

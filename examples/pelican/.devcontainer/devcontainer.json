@@ -1,0 +1,12 @@
+{
+  "name": "My AI ranking",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  "postCreateCommand": "npm install --no-audit --no-fund",
+  "forwardPorts": [4173],
+  "portsAttributes": {
+    "4173": { "label": "Blind comparison", "onAutoForward": "openBrowser" }
+  },
+  "customizations": {
+    "codespaces": { "openFiles": ["README.md", "ranking.yaml"] }
+  }
+}

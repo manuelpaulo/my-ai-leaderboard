@@ -9,33 +9,69 @@
 
 Everyone posts "vibe tests" on X: a pelican riding a bicycle, a cozy 3D scene, a little game. They are fun, but each one uses its own prompt, its own scale and its own taste, so they can't be compared. my-ai-leaderboard turns your tests into **data** (attempts, artifacts with hashes, blind pairwise votes) and builds a fast page from it. Your ranking lives in your own GitHub repository.
 
-## Quick start
+## Get started
 
-You need Node.js 20 or newer.
+Pick the path that fits you. Both end with the same thing: your ranking online, for free, at `https://<your-username>.github.io/<repository>/`.
 
-> **Not on npm yet.** The first release is coming soon; the names `my-ai-leaderboard` and `create-my-ai-leaderboard` are reserved. Until then, run it from a clone: `corepack pnpm install && corepack pnpm build`, then use `node packages/cli/dist/cli.js` wherever these steps say `npx my-ai-leaderboard`.
+### Beginner: everything in the browser, nothing to install
+
+You only need a free [GitHub](https://github.com/signup) account.
+
+1. **Copy the starter.** Open [**my-ai-leaderboard-template**](https://github.com/manuelpaulo/my-ai-leaderboard-template) and click **Use this template → Create a new repository**. Give it a name (`my-ai-tests`), keep it **Public**, and click **Create repository**. You now have your own copy, with example data to replace.
+2. **Turn the website on (once).** In your new repository: **Settings → Pages**, then set **Source** to **GitHub Actions**. Every change you save from now on is published about a minute later. The **Actions** tab shows each update (green tick = online).
+3. **Open your workspace.** Click the green **Code** button → **Codespaces** → **Create codespace on main**. A code editor opens in your browser with everything installed.
+4. **Follow the steps in your copy's README**: clear the examples (`npm run clear-examples`), drag your results into `results/pelican-bicycle/` (one file per model, named after it: `fable.svg`), then:
 
 ```sh
-npx create-my-ai-leaderboard my-ranking --template pelican
+npm run add      # your files become results
+npm run judge    # vote blind: two results, no names, pick the better one
+npm run save     # publish: your site updates a minute later
+```
+
+<details>
+<summary>What are GitHub Pages, GitHub Actions and Codespaces?</summary>
+
+- **GitHub Pages** is free website hosting from GitHub. It serves a repository's site at `<you>.github.io/<repository>`.
+- **GitHub Actions** runs small jobs for you each time you save a change. The starter includes one (`.github/workflows/pages.yml`) that checks your data, builds the site and hands it to GitHub Pages, so you never build anything by hand.
+- **Codespaces** is an editor and a terminal in your browser, running on GitHub's computers, already set up for your ranking. Free accounts get 60 hours a month.
+- Why **Public**? GitHub Pages is free for public repositories. Your data is meant to be read anyway: that is what makes it comparable.
+
+</details>
+
+### Pro: on your own computer
+
+You need Node.js 20 or newer and Git.
+
+```sh
+npx create-my-ai-leaderboard my-ranking --template pelican     # or --template battle
 cd my-ranking
 npm install
-npx my-ai-leaderboard build          # site in dist/, open dist/index.html
+npm run clear-examples
+npm run add          # imports results/<test>/<model>.<ext>
+npm run judge        # blind comparison in your browser: ← A, ↓ tie, → B
+npm run build        # site in dist/, open dist/index.html
 ```
 
-The template ships with **example data** (Model A–F, hand-drawn pelicans, made-up votes) and the page says so. Then make it yours:
-
-```sh
-npx my-ai-leaderboard remove-examples --yes
-npx my-ai-leaderboard import ./my-pelicans --add-contenders --interface chat-app
-npx my-ai-leaderboard judge          # blind comparison in your browser
-npx my-ai-leaderboard build
-```
+Push it to a GitHub repository, set **Settings → Pages → Source: GitHub Actions** once, and every push publishes it. The full CLI is `npx my-ai-leaderboard --help`: `record` for one result at a time (files, posts on X or YouTube, playable games), `validate --json`, `social`, and more. Everything works non-interactively (`--yes`, `--json`), and each ranking ships an `AGENTS.md` for AI coding agents.
 
 1. **Create** the ranking from a template.
-2. **Import** your results: one file per model (`fable.svg`, `sol.png`, `luna.mp4`…). Each becomes an attempt in `runs/<test>/<contender>/<n>/` with a `run.json` (status, SHA-256 of the artifact, time, cost). An optional `fable.json` next to it adds time, cost or a link to the conversation; a `.json` without a file records a failure.
+2. **Import** your results: one file per model (`fable.svg`, `sol.png`, `luna.mp4`…), in `results/<test>/` or any folder with `--test`. Each becomes an attempt in `runs/<test>/<contender>/<n>/` with a `run.json` (status, SHA-256 of the artifact, time, cost). An optional `fable.json` next to it adds time, cost or a link to the conversation; a `.json` without a file records a failure.
 3. **Judge blind:** two pictures with no names, random sides, about 10% of the pairs come back with the sides swapped. Keys ← A, ↓ tie, → B. Every vote goes to `judgments.jsonl`; names are revealed at the end.
 4. **Validate and build:** `validate` checks everything against the `ranking/0.1` schema and explains how to fix each error; `build` fails on invalid data.
-5. **Publish:** push to GitHub. The included workflow builds and deploys to GitHub Pages (one-time setup: Settings → Pages → Source: **GitHub Actions**), with an `og.png` preview picture for links shared on X, Bluesky or Slack.
+5. **Publish:** the included workflow builds and deploys to GitHub Pages, with an `og.png` preview picture for links shared on X, Bluesky or Slack.
+
+### Free hosting
+
+A ranking is a plain static site (the `dist/` folder), so it runs on any free static host. **GitHub Pages is the recommended one:** the starter is already set up for it, and an aggregator can confirm the ranking is yours when it lives at `<your-github>.github.io`.
+
+| Host | How | Good to know |
+| --- | --- | --- |
+| **GitHub Pages** (recommended) | Settings → Pages → Source: GitHub Actions | Free for public repositories. Nothing else to set up |
+| Cloudflare Pages | Connect the repository; build command `npm install && npx my-ai-leaderboard build`, output folder `dist` | Files over 25 MB are refused: long videos won't fit |
+| Netlify | Same build settings, or drag and drop the `dist/` folder on app.netlify.com | 100 GB of traffic a month on the free plan |
+| Vercel | Same build settings | The free plan is for non-commercial use |
+
+**Videos:** files must be under 100 MB (GitHub refuses bigger files, and the CLI does too), and many videos make a repository heavy. For long recordings, post the video on YouTube or X and add the link as the result: the page shows a preview and loads the post only when a visitor clicks.
 
 ### What a result can be
 

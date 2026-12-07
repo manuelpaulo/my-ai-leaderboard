@@ -24,7 +24,9 @@ npx my-ai-leaderboard remove-examples --yes --json
 #    Optional sidecar model-a.json: {"latency_s": 41, "usage": {"cost_usd": 0.21}, "transcript_url": "https://…", "alt": "…"}
 #    A post instead of a file: model-d.json {"url": "https://x.com/…/status/…"} (+ model-d.png as preview)
 #    A sidecar without a file or url records a failure: {"status": "timeout", "note": "no answer after 10 min"}
-npx my-ai-leaderboard import ./results --test fox-skateboard --add-contenders --interface <api|chat-app|agent:name@version> --recorded-by agent:<you>@<version> --json
+npx my-ai-leaderboard import ./fox-files --test fox-skateboard --add-contenders --interface <api|chat-app|agent:name@version> --recorded-by agent:<you>@<version> --json
+# or the whole results/ folder: results/<test-id>/<contender>.<ext>, each subfolder into its test
+npx my-ai-leaderboard import results --add-contenders --interface <api|chat-app|agent:name@version> --recorded-by agent:<you>@<version> --json
 
 # Or record one attempt
 npx my-ai-leaderboard record --test fox-skateboard --contender new --file new-fox.svg --latency-s 41 --json
