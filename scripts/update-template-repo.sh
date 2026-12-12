@@ -12,4 +12,6 @@ node "$here/packages/cli/dist/cli.js" create "$tmp/new" --template pelican --yes
 # Replace everything but .git with the fresh copy.
 find "$repo" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 cp -R "$tmp/new/." "$repo/"
+# The starter files are the framework's (Apache-2.0); without a LICENSE GitHub shows "no license".
+cp "$here/LICENSE" "$repo/LICENSE"
 echo "updated $repo: review with git -C \"$repo\" status, then commit and push"

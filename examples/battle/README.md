@@ -51,4 +51,4 @@ Posts on X, YouTube or Reddit work as results too: `npx my-ai-leaderboard record
 
 Videos must be under 100 MB; big ones are better posted on YouTube or X and added as links.
 
-The pelican test is [Simon Willison's](https://simonwillison.net/tags/pelican-riding-a-bicycle/). Data license: CC-BY-4.0 (see `ranking.yaml`).
+The pelican test is [Simon Willison's](https://simonwillison.net/tags/pelican-riding-a-bicycle/). Data license: CC-BY-4.0 (see `ranking.yaml`). The starter files (scripts, workflow, page) come from [my-ai-leaderboard](https://github.com/manuelpaulo/my-ai-leaderboard) under Apache-2.0.

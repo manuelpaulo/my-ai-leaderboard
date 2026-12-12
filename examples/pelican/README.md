@@ -68,4 +68,4 @@ More: `npx my-ai-leaderboard --help`, and `AGENTS.md` for AI coding agents.
 
 Pictures (SVG, PNG, JPEG, WebP, GIF) and videos (MP4, WebM, under 100 MB). Big videos make the repository heavy: post them on YouTube or X and add the link instead (`npx my-ai-leaderboard record --help`). Games people can play at their own address work too, with a screenshot (`--playable`).
 
-The pelican test is [Simon Willison's](https://simonwillison.net/tags/pelican-riding-a-bicycle/). Data license: CC-BY-4.0 (see `ranking.yaml`).
+The pelican test is [Simon Willison's](https://simonwillison.net/tags/pelican-riding-a-bicycle/). Data license: CC-BY-4.0 (see `ranking.yaml`). The starter files (scripts, workflow, page) come from [my-ai-leaderboard](https://github.com/manuelpaulo/my-ai-leaderboard) under Apache-2.0.
