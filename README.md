@@ -9,6 +9,28 @@
 
 Everyone posts "vibe tests" on X: a pelican riding a bicycle, a cozy 3D scene, a little game. They are fun, but each one uses its own prompt, its own scale and its own taste, so they can't be compared. my-ai-leaderboard turns your tests into **data** (attempts, artifacts with hashes, blind pairwise votes) and builds a fast page from it. Your ranking lives in your own GitHub repository.
 
+## In plain words
+
+**The problem.** Everyone tests AI models their own way — a drawing, a game,
+a funny prompt — and posts the result. But each test uses a different prompt
+and a different taste, so nobody can compare the results or tell which model
+is actually better.
+
+**Why it matters.** Without a fair comparison, you choose models by hype.
+And your tests disappear into a social feed instead of becoming something
+others can check, repeat and build on.
+
+**What this repo does.** It turns your tests into a ranking you publish as
+your own website, for free. Results are judged blind — two at a time, no
+model names, you pick the better one — so the ranking reflects quality, not
+brand. Everything lives in your own GitHub repository, in an open format
+anyone can read.
+
+**Who it is for.** Anyone who tests AI models and wants to show the results
+properly: hobbyists, reviewers and teams comparing models before choosing
+one. You do not need to install anything to start; there is a beginner path
+that runs entirely in the browser.
+
 ## Get started
 
 Pick the path that fits you. Both end with the same thing: your ranking online, for free, at `https://<your-username>.github.io/<repository>/`.
